@@ -1,14 +1,21 @@
+import Player from "./entities/Player";
+import Input from "./Input";
 import Renderer from "./Renderer";
 import { FIXED_DT, type GameState } from "./Types";
 
 class Game {
   private readonly renderer: Renderer;
-  private state: GameState = 'boot';
+  private readonly input: Input;
+  private readonly player: Player;
+
+  private state: GameState = 'playing'; //testing
   private accumulator: number = 0;
   private maxFrameTime = 0.25; // cap delta
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new Renderer(canvas);
+    this.input = new Input();
+    this.player = new Player();
   }
 
   public start() {
@@ -41,12 +48,15 @@ class Game {
   protected update(dt: number) {
     switch (this.state) {
       case 'playing':
+        this.player.update(dt, this.input);
         break;
     }
+    this.input.endFrame();
   }
 
   protected draw() {
     this.renderer.clear('#000');
+    this.player.draw(this.renderer);
   }
 }
 
