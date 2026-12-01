@@ -63,6 +63,12 @@ class Player extends Entity {
     ctx.arc(this.position.x, this.position.y, this.radius, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  respawn(): void {
+    this.position.x = CANVAS_W / 2;
+    this.position.y = CANVAS_H - 100;
+    this.fireCooldown = 0;
+  }
 }
 
 export default Player;

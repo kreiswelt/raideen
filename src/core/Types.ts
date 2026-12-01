@@ -1,4 +1,13 @@
-export type GameState = 'boot' | 'title' | 'playing' | 'paused' | 'gameover';
+export type GameState = 
+  | 'boot'
+  | 'title'
+  | 'modeselect'
+  | 'playing'
+  | 'paused'
+  | 'playerdead'
+  | 'stageclear'
+  | 'gameover';
+
 export interface Vector2 {
   x: number,
   y: number,

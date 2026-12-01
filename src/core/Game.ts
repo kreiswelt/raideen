@@ -2,6 +2,9 @@ import { circleCollides } from "../collision/Collision";
 import type Bullet from "../entities/Bullet";
 import Enemy from "../entities/Enemy";
 import Player from "../entities/Player";
+import { createMode, type GameModeId } from "../gamemode/GameMode";
+import Session from "../session/Session";
+import UI from "../ui/UI";
 import Input from "./Input";
 import Renderer from "./Renderer";
 import { CANVAS_W, FIXED_DT, type GameState } from "./Types";
@@ -21,10 +24,17 @@ class Game {
   private enemySpawnTimer = 0;
   private readonly enemySpawnInterval = 1.5; //seconds
 
+  private session: Session;
+  private ui: UI;
+  private modeId: GameModeId = 'arcade';
+
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new Renderer(canvas);
     this.input = new Input();
     this.player = new Player(b => this.playerBullets.push(b));
+
+    this.session = new Session(createMode(this.modeId));
+    this.ui = new UI();
   }
 
   public start() {
@@ -87,6 +97,11 @@ class Game {
           if (circleCollides(b.position, b.radius, this.player.position, this.player.radius)) {
             b.alive = false;
             // player got hit
+            if (!this.session.loseLife()){
+              this.state='gameover';
+            } else {
+              this.player.respawn(); // reset position to bottom center
+            }
           }
         }
 
@@ -101,6 +116,12 @@ class Game {
         }
         break;
     }
+
+    if (this.input.wasPressed("KeyP") || this.input.wasPressed("Escape")) {
+      if (this.state === 'playing') this.state = 'paused';
+      else if (this.state === 'paused') this.state = 'playing';
+    }
+
     this.input.endFrame();
   }
 
@@ -111,6 +132,10 @@ class Game {
     for (const b of this.playerBullets) b.draw(this.renderer);
     for (const b of this.enemyBullets) b.draw(this.renderer);
     for (const e of this.enemies) e.draw(this.renderer);
+
+    this.ui.drawHUD(this.renderer, this.session);
+    if (this.state === 'paused') this.ui.drawPause(this.renderer);
+    if (this.state === 'gameover') this.ui.drawGameOver(this.renderer, this.session);
   }
 }
 
