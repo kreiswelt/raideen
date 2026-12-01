@@ -1,6 +1,6 @@
-import type Input from "../Input";
-import type Renderer from "../Renderer";
-import { CANVAS_H, CANVAS_W } from "../Types";
+import type Input from "../core/Input";
+import type Renderer from "../core/Renderer";
+import { CANVAS_H, CANVAS_W } from "../core/Types";
 import Entity from "./Entity";
 
 
@@ -35,6 +35,7 @@ class Player extends Entity {
 
   private fire() {
     // placeholder
+    console.log('fire');
   }
 
   private clampToScreen() {

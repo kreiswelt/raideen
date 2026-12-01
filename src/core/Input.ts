@@ -32,13 +32,13 @@ class Input {
     return this.keys.has(code);
   }
 
-  // was pressed since lasttt endFrame() call?
+  // was pressed since last endFrame() call?
   wasPressed(code: string): boolean {
     return this.pressedThisFrame.has(code);
   }
 
   // call at the end of each update tick to clear "just pressed" state
-  endFrame() {
+  endFrame(): void {
     this.pressedThisFrame.clear();
   }
 
@@ -61,7 +61,7 @@ class Input {
     return { x, y };
   }
 
-  isShooting() {
+  isShooting(): boolean {
     return this.isDown("Space") || this.isDown("KeyZ");
   }
 }

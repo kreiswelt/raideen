@@ -1,4 +1,4 @@
-import Player from "./entities/Player";
+import Player from "../entities/Player";
 import Input from "./Input";
 import Renderer from "./Renderer";
 import { FIXED_DT, type GameState } from "./Types";

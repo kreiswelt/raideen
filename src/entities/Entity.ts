@@ -1,6 +1,6 @@
-import type Input from "../Input";
-import type Renderer from "../Renderer";
-import type { Vector2 } from "../Types";
+import type Input from "../core/Input";
+import type Renderer from "../core/Renderer";
+import type { Vector2 } from "../core/Types";
 
 
 abstract class Entity {
