@@ -7,7 +7,7 @@ import Entity from "./Entity";
 
 class Enemy extends Entity {
   private readonly speed = 60; // pixel per second downward
-  readonly shootInterval = 2; // shots per second
+  readonly shootInterval = 2; // seconds between shots
   private shootCooldown: number;
 
   private readonly fire;
