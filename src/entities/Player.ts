@@ -1,6 +1,7 @@
 import type Input from "../core/Input";
 import type Renderer from "../core/Renderer";
 import { CANVAS_H, CANVAS_W } from "../core/Types";
+import Bullet, { type FireFn } from "./Bullet";
 import Entity from "./Entity";
 
 
@@ -10,9 +11,14 @@ class Player extends Entity {
   private fireCooldown = 0;
   private powerLevel = 1;
 
-  constructor() {
+  private readonly fire;
+
+  constructor(fire: FireFn) {
     // radius 4 - small hitbox
-    super(CANVAS_W / 2, CANVAS_H - 100, 4);
+    const hitbox = 4;
+    super(CANVAS_W / 2, CANVAS_H - 100, hitbox);
+
+    this.fire = fire;
   }
 
   update(dt: number, input: Input): void {
@@ -27,15 +33,15 @@ class Player extends Entity {
 
     // auto fire
     this.fireCooldown -= dt;
-    if (input.isShooting() && this.fireCooldown <= 0) {
-      this.fire(); // just reset first
+    if (input.isShooting() && this.canShoot()) {
+      const bullet = new Bullet(this.position.x, this.position.y, "player", 50, 10);
+      this.fire(bullet);
       this.fireCooldown = 1 / this.fireRate;
     }
   }
 
-  private fire() {
-    // placeholder
-    console.log('fire');
+  private canShoot(): boolean {
+    return this.fireCooldown <= 0;
   }
 
   private clampToScreen() {
