@@ -34,7 +34,7 @@ class Player extends Entity {
     // auto fire
     this.fireCooldown -= dt;
     if (input.isShooting() && this.canShoot()) {
-      const bullet = new Bullet(this.position.x, this.position.y, "player", 50, 10);
+      const bullet = new Bullet(this.position.x, this.position.y, "player", 120, 10);
       this.fire(bullet);
       this.fireCooldown = 1 / this.fireRate;
     }

@@ -1,0 +1,122 @@
+import type Input from "../core/Input";
+import type Renderer from "../core/Renderer";
+import { CANVAS_H, CANVAS_W, type Vector2 } from "../core/Types";
+import type { BossPhase } from "../entities/Boss";
+import Boss from "../entities/Boss";
+import type { FireFn } from "../entities/Bullet";
+import Enemy from "../entities/Enemy";
+import { burst, burstAimedBullets, radialRings } from "../patterns/Patterns";
+import type Session from "../session/Session";
+import Stage, { type SpawnTimeline } from "./Stage";
+
+
+class Stage1 extends Stage {
+  readonly background = "#204090";
+  readonly fire: FireFn;
+
+  private stageTimer = 0;
+  private readonly stageDuration = 30; // seconds
+  private midBoss: Boss | null = null;
+  private boss: Boss | null = null;
+  private stageCompleted = false;
+
+  private events: SpawnTimeline[] = [
+    { time: 0, spawned: false, xCoords: [100, 380], formation: 'point' },
+    { time: 3, spawned: false, xCoords: [20, 60, 100, 140], formation: 'top' },
+    { time: 5, spawned: false, xCoords: [100, 380], formation: 'top' },
+    { time: 9, spawned: false, xCoords: [100, 200, 300, 400], formation: 'side' },
+  ];
+
+  constructor(fire: FireFn) {
+    super();
+    this.fire = fire;
+  }
+
+  update(dt: number, _input: Input, session: Session, enemies: Enemy[], playerPos: Vector2): void {
+    this.stageTimer += dt;
+
+    // spawn from timeline
+    for (const event of this.events) {
+      if (this.stageTimer >= event.time && !event.spawned) {
+        const newEnemies = event.xCoords.map(x => new Enemy(x, -20, this.fire, event.formation));
+        enemies.push(...newEnemies);
+        event.spawned = true;
+      }
+    }
+
+    // check midboss threshold (~50% of stageDuration)
+    if (!this.midBoss && this.stageTimer >= this.stageDuration * 0.5) {
+      this.midBoss = this.spawnMidBoss(playerPos);
+    }
+
+    // check boss threshold (~80% of stageDuration)
+    if (!this.boss && this.stageTimer >= this.stageDuration * 0.8) {
+      this.boss = this.spawnBoss(playerPos);
+    }
+
+    // update existing entities
+    if (this.midBoss) this.midBoss.update(dt, _input);
+    if (this.boss) this.boss.update(dt, _input);
+
+    // collision check
+
+    // completion check
+    if (!this.stageCompleted) {
+      const isBossDead = this.boss?.alive === false;
+      const timeUp = this.stageTimer >= this.stageDuration;
+      if (isBossDead || timeUp) {
+        this.stageCompleted = true;
+        session.addScore(10000);
+        session.nextStage();
+      }
+    }
+  }
+
+  isComplete(): boolean {
+    return this.stageCompleted;
+  }
+
+  private spawnBoss(playerPos: Vector2): Boss {
+    const x = CANVAS_W / 2;
+    const y = 300;
+    // Boss: 3 phases, each with different shoot patterns
+    const bossPhases: BossPhase[] = [
+      { hp: 50, pattern: (owner, x, y) => burst(5, 30, 120)(owner, x, y), duration: 15 },
+      { hp: 50, pattern: (owner, x, y) => burstAimedBullets(owner, x, y, 120, 3, 30, playerPos), duration: 15 },
+      { hp: 50, pattern: (owner, x, y) => burst(7, 30, 120)(owner, x, y), duration: 15 },
+    ];
+
+    return new Boss(x, y, bossPhases, this.fire);
+  }
+
+  private spawnMidBoss(playerPos: Vector2): Boss {
+    const x = CANVAS_W / 2;
+    const y = 200;
+    // Midboss: 3 phases, each lasts 10s, fires aimed bursts
+    const midBossPhases: BossPhase[] = [
+      { hp: 50, pattern: (owner, x, y) => burst(3, 30, 120)(owner, x, y), duration: 10 },
+      { hp: 50, pattern: (owner, x, y) => burstAimedBullets(owner, x, y, 120, 2, 20, playerPos), duration: 10 },
+      { hp: 50, pattern: (owner, x, y) => radialRings(owner, x, y, 120, 8), duration: 10 },
+    ];
+
+    return new Boss(x, y, midBossPhases, this.fire);
+  }
+
+  reset(): void {
+    this.stageTimer = 0;
+    this.midBoss = null;
+    this.boss = null;
+  }
+
+  draw(renderer: Renderer): void {
+    const ctx = renderer.Context;
+
+    ctx.fillStyle = this.background;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    if (this.midBoss && this.midBoss.alive) this.midBoss.draw(renderer);
+    if (this.boss && this.boss.alive) this.boss.draw(renderer);
+  }
+}
+
+export default Stage1;

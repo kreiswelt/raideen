@@ -1,13 +1,16 @@
 import { circleCollides } from "../collision/Collision";
+import type { FireFn } from "../entities/Bullet";
 import type Bullet from "../entities/Bullet";
 import Enemy from "../entities/Enemy";
 import Player from "../entities/Player";
 import { createMode, type GameModeId } from "../gamemode/GameMode";
 import Session from "../session/Session";
+import Stage from "../stages/Stage";
+import Stage1 from "../stages/Stage1";
 import UI from "../ui/UI";
 import Input from "./Input";
 import Renderer from "./Renderer";
-import { CANVAS_W, FIXED_DT, type GameState } from "./Types";
+import { FIXED_DT, type GameState } from "./Types";
 
 class Game {
   private readonly renderer: Renderer;
@@ -21,20 +24,23 @@ class Game {
   private playerBullets: Bullet[] = [];
   private enemyBullets: Bullet[] = [];
   private enemies: Enemy[] = [];
-  private enemySpawnTimer = 0;
-  private readonly enemySpawnInterval = 1.5; //seconds
 
   private session: Session;
   private ui: UI;
   private modeId: GameModeId = 'arcade';
 
+  private currentStage: Stage;
+  private spawnEnemyBullets: FireFn = (bullet) => this.enemyBullets.push(bullet);
+
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new Renderer(canvas);
     this.input = new Input();
-    this.player = new Player(b => this.playerBullets.push(b));
+    this.player = new Player((b) => this.playerBullets.push(b));
 
     this.session = new Session(createMode(this.modeId));
     this.ui = new UI();
+
+    this.currentStage = new Stage1(this.spawnEnemyBullets);
   }
 
   public start() {
@@ -68,6 +74,8 @@ class Game {
     switch (this.state) {
       case 'playing':
         this.player.update(dt, this.input);
+
+        this.currentStage.update(dt, this.input, this.session, this.enemies, this.player.position);
 
         this.playerBullets = this.playerBullets.filter(b => b.alive);
         this.enemyBullets = this.enemyBullets.filter(b => b.alive);
@@ -106,14 +114,8 @@ class Game {
         }
 
         // spawn enemies
-        this.enemySpawnTimer += dt;
-        if (this.enemySpawnTimer >= this.enemySpawnInterval) {
-          this.enemySpawnTimer = 0;
-          const x = 50 + Math.random() * (CANVAS_W - 100);
+        // Handled by currentStage
 
-          const e = new Enemy(x, -20, b => this.enemyBullets.push(b));
-          this.enemies.push(e);
-        }
         break;
     }
 
@@ -127,6 +129,7 @@ class Game {
 
   protected draw() {
     this.renderer.clear('#000');
+    this.currentStage.draw(this.renderer);
     this.player.draw(this.renderer);
 
     for (const b of this.playerBullets) b.draw(this.renderer);
