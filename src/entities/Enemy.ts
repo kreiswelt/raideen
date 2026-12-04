@@ -46,10 +46,10 @@ class Enemy extends Minion {
   private movementPattern(): MovementPattern {
     const movements = {
       // wander sideways
-      'side': sine(0.2, 0.02),
+      'side': sine(0.4, 0.5),
 
       // diagonal entry
-      'top': sine(0.5, 0.02),
+      'top': sine(1, 0.02),
 
       // straight down
       'point': straight(),

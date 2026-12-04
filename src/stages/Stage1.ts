@@ -22,9 +22,12 @@ class Stage1 extends Stage {
 
   private events: SpawnTimeline[] = [
     { time: 0, spawned: false, xCoords: [100, 380], formation: 'point' },
-    { time: 3, spawned: false, xCoords: [20, 60, 100, 140], formation: 'top' },
-    { time: 5, spawned: false, xCoords: [100, 380], formation: 'top' },
-    { time: 9, spawned: false, xCoords: [100, 200, 300, 400], formation: 'side' },
+    { time: 5, spawned: false, xCoords: [60], formation: 'top' },
+    { time: 10, spawned: false, xCoords: [150, 350], formation: 'top' },
+    { time: 15, spawned: false, xCoords: [200, 400], formation: 'side' },
+    { time: 20, spawned: false, xCoords: [250], formation: 'point' },
+    { time: 25, spawned: false, xCoords: [130], formation: 'side' },
+    { time: 28, spawned: false, xCoords: [270], formation: 'side' },
   ];
 
   constructor(fire: FireFn) {
@@ -81,9 +84,37 @@ class Stage1 extends Stage {
     const y = 300;
     // Boss: 3 phases, each with different shoot patterns
     const bossPhases: BossPhase[] = [
-      { hp: 50, pattern: (owner, x, y) => burst(5, 30, 120)(owner, x, y), duration: 15 },
-      { hp: 50, pattern: (owner, x, y) => burstAimedBullets(owner, x, y, 120, 3, 30, playerPos), duration: 15 },
-      { hp: 50, pattern: (owner, x, y) => burst(7, 30, 120)(owner, x, y), duration: 15 },
+      {
+        hp: 50,
+        shootPatterns: [
+          {
+            pattern: (owner, x, y) => burst(5, 30, 120)(owner, x, y),
+            duration: 15,
+          },
+          {
+            pattern: (owner, x, y) => radialRings(owner, x, y, 120, 8),
+            duration: 10,
+          },
+        ],
+      },
+      {
+        hp: 50,
+        shootPatterns: [
+          {
+            pattern: (owner, x, y) => burstAimedBullets(owner, x, y, 120, 3, 30, playerPos),
+            duration: 15,
+          },
+        ],
+      },
+      {
+        hp: 50,
+        shootPatterns: [
+          {
+            pattern: (owner, x, y) => burst(7, 30, 120)(owner, x, y),
+            duration: 15,
+          },
+        ],
+      },
     ];
 
     return new Boss(x, y, bossPhases, this.fire);
@@ -94,9 +125,23 @@ class Stage1 extends Stage {
     const y = 200;
     // Midboss: 3 phases, each lasts 10s, fires aimed bursts
     const midBossPhases: BossPhase[] = [
-      { hp: 50, pattern: (owner, x, y) => burst(3, 30, 120)(owner, x, y), duration: 10 },
-      { hp: 50, pattern: (owner, x, y) => burstAimedBullets(owner, x, y, 120, 2, 20, playerPos), duration: 10 },
-      { hp: 50, pattern: (owner, x, y) => radialRings(owner, x, y, 120, 8), duration: 10 },
+      {
+        hp: 50,
+        shootPatterns: [
+          {
+            pattern: (owner, x, y) => burst(3, 30, 120)(owner, x, y),
+            duration: 10,
+          },
+          {
+            pattern: (owner, x, y) => burstAimedBullets(owner, x, y, 120, 2, 20, playerPos),
+            duration: 10,
+          },
+          {
+            pattern: (owner, x, y) => radialRings(owner, x, y, 120, 8),
+            duration: 10,
+          },
+        ],
+      },
     ];
 
     return new Boss(x, y, midBossPhases, this.fire);

@@ -3,12 +3,16 @@ import type Renderer from "../core/Renderer";
 import { CANVAS_H, CANVAS_W } from "../core/Types";
 import type { ShootPattern } from "../patterns/Patterns";
 import type { FireFn } from "./Bullet";
-import Enemy, { Minion } from "./Enemy";
+import { Minion } from "./Enemy";
+
+export type BossShootPattern = {
+  pattern: ShootPattern;
+  duration: number; // seconds this phase lasts
+}
 
 export type BossPhase = {
   hp: number,
-  pattern: ShootPattern;
-  duration: number; // seconds this phase lasts
+  shootPatterns: BossShootPattern[];
   onEnter?: () => void;
   onExit?: () => void;
 }
@@ -22,7 +26,8 @@ class Boss extends Minion {
 
   private readonly phases: BossPhase[];
   private currentPhaseIndex = 0;
-  private phaseTimer: number;
+  private shootPhaseTimer: number;
+  private currentShootPattern = 0;
 
   constructor(x: number, y: number, phases: BossPhase[], fire: FireFn) {
     const hitbox = 50;
@@ -30,26 +35,27 @@ class Boss extends Minion {
 
     this.fire = fire;
     this.shootCooldown = this.shootInterval;
-    
+
     this.phases = phases;
-    this.phaseTimer = phases[0].duration;
+    this.shootPhaseTimer = phases[this.currentPhaseIndex].shootPatterns[this.currentShootPattern].duration;
     this.maxHp = phases.reduce((sum, phase) => sum + phase.hp, 0);
     this.currentHp = this.maxHp;
   }
 
   update(dt: number, _input: Input): void {
-    this.phaseTimer -= dt;
-    if (this.phaseTimer <= 0 && this.currentPhaseIndex < this.phases.length - 1) {
-      this.currentPhaseIndex++;
-      this.phaseTimer = this.phases[this.currentPhaseIndex].duration;
-      // optional: trigger phase change effect
+    this.shootPhaseTimer -= dt;
+    const phase = this.phases[this.currentPhaseIndex];
+
+    if (this.shootPhaseTimer <= 0) {
+      const currentShootPatterns = phase.shootPatterns;
+      this.currentShootPattern = ++this.currentShootPattern % currentShootPatterns.length;
+      this.shootPhaseTimer = phase.shootPatterns[this.currentShootPattern].duration;
     }
 
     // shooting
     this.shootCooldown -= dt;
     if (this.canShoot()) {
-      const phase = this.phases[this.currentPhaseIndex];
-      const bullets = phase.pattern('enemy', this.position.x, this.position.y);
+      const bullets = phase.shootPatterns[this.currentShootPattern].pattern('enemy', this.position.x, this.position.y);
       for (const bullet of bullets) {
         this.fire(bullet);
       }
