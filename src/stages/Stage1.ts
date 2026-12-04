@@ -162,6 +162,13 @@ class Stage1 extends Stage {
     if (this.midBoss && this.midBoss.alive) this.midBoss.draw(renderer);
     if (this.boss && this.boss.alive) this.boss.draw(renderer);
   }
+
+  getBosses(): Boss[] {
+    return [
+      this.midBoss,
+      this.boss,
+    ].filter(x => x !== null);
+  }
 }
 
 export default Stage1;

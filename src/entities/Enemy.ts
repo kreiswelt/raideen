@@ -16,6 +16,7 @@ abstract class Minion extends Entity {
   protected abstract fire: FireFn;
   protected abstract readonly maxHp: number;
   protected abstract currentHp: number;
+  abstract getHit(b: Bullet): void;
 }
 
 class Enemy extends Minion {
@@ -62,6 +63,10 @@ class Enemy extends Minion {
   }
 
   update(dt: number, _input: Input): void {
+    if (!this.alive) {
+      return;
+    }
+
     this.age += dt; // accumulate internal age
 
     const direction = this.getPosition(this.age);
@@ -101,6 +106,11 @@ class Enemy extends Minion {
 
   private canShoot(): boolean {
     return this.shootCooldown <= 0;
+  }
+
+  getHit(b: Bullet): void {
+    this.currentHp = Math.max(0, this.currentHp - b.damage);
+    this.alive = this.currentHp !== 0;
   }
 }
 

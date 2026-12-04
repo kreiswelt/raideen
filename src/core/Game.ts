@@ -1,11 +1,11 @@
 import { circleCollides } from "../collision/Collision";
 import type { FireFn } from "../entities/Bullet";
 import type Bullet from "../entities/Bullet";
-import Enemy from "../entities/Enemy";
+import type Enemy from "../entities/Enemy";
 import Player from "../entities/Player";
 import { createMode, type GameModeId } from "../gamemode/GameMode";
 import Session from "../session/Session";
-import Stage from "../stages/Stage";
+import type Stage from "../stages/Stage";
 import Stage1 from "../stages/Stage1";
 import UI from "../ui/UI";
 import Input from "./Input";
@@ -91,9 +91,21 @@ class Game {
           for (const e of this.enemies) {
             if (!e.alive) continue;
             if (circleCollides(b.position, b.radius, e.position, e.radius)) {
+              e.getHit(b);
               b.alive = false;
-              e.alive = false;
               // score
+              this.session.addScore(10);
+              break;
+            }
+          }
+
+          for (const e of this.currentStage.getBosses()) {
+            if (!e.alive) continue;
+            if (circleCollides(b.position, b.radius, e.position, e.radius)) {
+              e.getHit(b);
+              b.alive = false;
+              // score
+              this.session.addScore(100);
               break;
             }
           }

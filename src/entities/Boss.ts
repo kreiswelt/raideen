@@ -2,6 +2,7 @@ import type Input from "../core/Input";
 import type Renderer from "../core/Renderer";
 import { CANVAS_H, CANVAS_W } from "../core/Types";
 import type { ShootPattern } from "../patterns/Patterns";
+import type Bullet from "./Bullet";
 import type { FireFn } from "./Bullet";
 import { Minion } from "./Enemy";
 
@@ -43,12 +44,18 @@ class Boss extends Minion {
   }
 
   update(dt: number, _input: Input): void {
+    if (!this.alive) {
+      return;
+    }
+
     this.shootPhaseTimer -= dt;
     const phase = this.phases[this.currentPhaseIndex];
 
     if (this.shootPhaseTimer <= 0) {
-      const currentShootPatterns = phase.shootPatterns;
-      this.currentShootPattern = ++this.currentShootPattern % currentShootPatterns.length;
+      this.currentShootPattern++;
+      if (this.currentShootPattern >= phase.shootPatterns.length) {
+        this.currentShootPattern = 0;
+      }
       this.shootPhaseTimer = phase.shootPatterns[this.currentShootPattern].duration;
     }
 
@@ -87,6 +94,26 @@ class Boss extends Minion {
 
   private canShoot(): boolean {
     return this.shootCooldown <= 0;
+  }
+
+  getHit(b: Bullet): void {
+    this.currentHp = Math.max(0, this.currentHp - b.damage);
+
+    let counter = 0;
+    let nextHpLimit = 0;
+    do {
+      nextHpLimit += this.phases[counter].hp;
+      if (this.maxHp - this.currentHp > nextHpLimit &&
+        counter < this.phases.length - 1
+      ) {
+        counter++;
+      } else {
+        break;
+      }
+    } while (true);
+
+    this.currentPhaseIndex = counter;
+    this.alive = this.currentHp !== 0;
   }
 }
 

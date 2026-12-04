@@ -1,6 +1,7 @@
 import type Input from "../core/Input";
 import type Renderer from "../core/Renderer";
 import type { Vector2 } from "../core/Types";
+import type Boss from "../entities/Boss";
 import type { FireFn } from "../entities/Bullet";
 import type Enemy from "../entities/Enemy";
 import type { FormationEntry } from "../entities/Enemy";
@@ -20,6 +21,7 @@ abstract class Stage {
   abstract draw(renderer: Renderer): void;
   abstract isComplete(): boolean;
   abstract reset(): void;
+  abstract getBosses(): Boss[];
 }
 
 export default Stage;
