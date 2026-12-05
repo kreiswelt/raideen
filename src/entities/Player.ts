@@ -1,6 +1,7 @@
 import type Input from "../core/Input";
 import type Renderer from "../core/Renderer";
 import { CANVAS_H, CANVAS_W } from "../core/Types";
+import type Session from "../session/Session";
 import Bullet, { type FireFn } from "./Bullet";
 import Entity from "./Entity";
 
@@ -34,7 +35,7 @@ class Player extends Entity {
     // auto fire
     this.fireCooldown -= dt;
     if (input.isShooting() && this.canShoot()) {
-      const bullet = new Bullet(this.position.x, this.position.y, "player", 120, 10);
+      const bullet = new Bullet(this.position.x, this.position.y, "player", 120, 10 * this.powerLevel);
       this.fire(bullet);
       this.fireCooldown = 1 / this.fireRate;
     }
@@ -68,6 +69,11 @@ class Player extends Entity {
     this.position.x = CANVAS_W / 2;
     this.position.y = CANVAS_H - 100;
     this.fireCooldown = 0;
+    this.powerLevel = 1;
+  }
+
+  apply(session: Session) {
+    this.powerLevel = session.power;
   }
 }
 

@@ -1,13 +1,16 @@
 import { circleCollides } from "../collision/Collision";
 import type { FireFn } from "../entities/Bullet";
 import type Bullet from "../entities/Bullet";
-import type Enemy from "../entities/Enemy";
+import { createExplosion, Effect } from "../entities/Effect";
+import Enemy from "../entities/Enemy";
 import Player from "../entities/Player";
+import PowerUp from "../entities/PowerUp";
 import { createMode, type GameModeId } from "../gamemode/GameMode";
 import Session from "../session/Session";
 import type Stage from "../stages/Stage";
 import Stage1 from "../stages/Stage1";
 import UI from "../ui/UI";
+import DropBag from "../utils/DropBag";
 import Input from "./Input";
 import Renderer from "./Renderer";
 import { FIXED_DT, type GameState } from "./Types";
@@ -24,6 +27,14 @@ class Game {
   private playerBullets: Bullet[] = [];
   private enemyBullets: Bullet[] = [];
   private enemies: Enemy[] = [];
+  private powerUps: PowerUp[] = [];
+  private effects: Effect[] = [];
+  private dropBag = new DropBag([
+    null, null, 'P', null, null,
+    null, 'B', null, null, 'P',
+    null, null, null, null, '1UP',
+    null, null, null, 'P', null,
+  ]);
 
   private session: Session;
   private ui: UI;
@@ -80,10 +91,14 @@ class Game {
         this.playerBullets = this.playerBullets.filter(b => b.alive);
         this.enemyBullets = this.enemyBullets.filter(b => b.alive);
         this.enemies = this.enemies.filter(e => e.alive);
+        this.powerUps = this.powerUps.filter(p => p.alive);
+        this.effects = this.effects.filter(e => e.alive);
 
         for (const b of this.playerBullets) b.update(dt, this.input);
         for (const b of this.enemyBullets) b.update(dt, this.input);
         for (const e of this.enemies) e.update(dt, this.input);
+        for (const p of this.powerUps) p.update(dt, this.input);
+        for (const e of this.effects) e.update(dt, this.input);
 
         // collision: player bullets vs enemies
         for (const b of this.playerBullets) {
@@ -93,6 +108,15 @@ class Game {
             if (circleCollides(b.position, b.radius, e.position, e.radius)) {
               e.getHit(b);
               b.alive = false;
+              if (!e.alive) {
+                this.effects.push(...createExplosion(e.position.x, e.position.y, 30));
+
+                const drop = this.dropBag.next();
+                if (drop) {
+                  this.powerUps.push(new PowerUp(e.position.x, e.position.y, drop));
+                }
+              }
+
               // score
               this.session.addScore(10);
               break;
@@ -104,6 +128,15 @@ class Game {
             if (circleCollides(b.position, b.radius, e.position, e.radius)) {
               e.getHit(b);
               b.alive = false;
+              if (!e.alive) {
+                this.effects.push(...createExplosion(e.position.x, e.position.y, 100));
+
+                const drop = this.dropBag.next();
+                if (drop) {
+                  this.powerUps.push(new PowerUp(e.position.x, e.position.y, drop));
+                }
+              }
+
               // score
               this.session.addScore(100);
               break;
@@ -116,9 +149,30 @@ class Game {
           if (!b.alive) continue;
           if (circleCollides(b.position, b.radius, this.player.position, this.player.radius)) {
             b.alive = false;
+            this.effects.push(...createExplosion(this.player.position.x, this.player.position.y));
+
             // player got hit
-            if (!this.session.loseLife()){
-              this.state='gameover';
+            if (!this.session.loseLife()) {
+              this.state = 'gameover';
+            } else {
+              this.player.respawn(); // reset position to bottom center
+            }
+          }
+        }
+
+        // collision: enemy and powerUp vs player
+        for (const x of [...this.enemies, ...this.currentStage.getBosses(), ...this.powerUps]) {
+          if (!x.alive) continue;
+          if (circleCollides(x.position, x.radius, this.player.position, this.player.radius)) {
+            if (x instanceof PowerUp) {
+              x.alive = false;
+              this.session.mutate(x);
+              this.player.apply(this.session);
+              continue;
+            }
+            // player got hit
+            if (!this.session.loseLife()) {
+              this.state = 'gameover';
             } else {
               this.player.respawn(); // reset position to bottom center
             }
@@ -147,6 +201,8 @@ class Game {
     for (const b of this.playerBullets) b.draw(this.renderer);
     for (const b of this.enemyBullets) b.draw(this.renderer);
     for (const e of this.enemies) e.draw(this.renderer);
+    for (const p of this.powerUps) p.draw(this.renderer);
+    for (const e of this.effects) e.draw(this.renderer);
 
     this.ui.drawHUD(this.renderer, this.session);
     if (this.state === 'paused') this.ui.drawPause(this.renderer);

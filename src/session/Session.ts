@@ -1,3 +1,4 @@
+import type PowerUp from "../entities/PowerUp";
 import type { GameMode } from "../gamemode/GameMode";
 
 
@@ -58,6 +59,24 @@ class Session {
     this.continues = 0;
     this.stageIndex = 0;
     this.mode.extendCount = 0;
+  }
+
+  mutate(p: PowerUp): void {
+    switch (p.type) {
+      case 'P':
+        this.power = Math.min(4, this.power + 1);
+        break;
+      case 'B':
+        this.bombs = Math.min(this.mode.startingBombs, this.bombs + 1);
+        break;
+      case '1UP':
+        let maxLives = this.mode.startingLives;
+        if (maxLives !== 99) {
+          maxLives = 9;
+        }
+        this.lives = Math.min(maxLives, this.lives + 1);
+        break;
+    }
   }
 }
 

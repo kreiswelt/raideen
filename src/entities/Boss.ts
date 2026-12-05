@@ -52,10 +52,7 @@ class Boss extends Minion {
     const phase = this.phases[this.currentPhaseIndex];
 
     if (this.shootPhaseTimer <= 0) {
-      this.currentShootPattern++;
-      if (this.currentShootPattern >= phase.shootPatterns.length) {
-        this.currentShootPattern = 0;
-      }
+      this.currentShootPattern = (this.currentShootPattern + 1) % phase.shootPatterns.length;
       this.shootPhaseTimer = phase.shootPatterns[this.currentShootPattern].duration;
     }
 
