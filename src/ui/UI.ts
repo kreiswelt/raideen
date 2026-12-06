@@ -50,8 +50,10 @@ class UI {
     ctx.font = "18px monospace";
     ctx.fillText(`SCORE ${session.score}`, this.centerX, 320);
 
-    if (session.mode.canContinue()){
-      ctx.fillText("Press Enter to Continue", this.centerX, 360);
+    if (session.canContinue()) {
+      const remaining = session.remainingContinues();
+      const label = Number.isFinite(remaining) ? `${remaining} left` : '∞';
+      ctx.fillText(`Press Enter to Continue (${label})`, this.centerX, 360);
     }
     ctx.fillText("Press Esc for Menu", this.centerX, 390);
   }

@@ -47,6 +47,26 @@ class Session {
     return true;
   }
 
+  canContinue(): boolean {
+    return this.mode.canContinue(this.continues);
+  }
+
+  remainingContinues(): number {
+    if (this.mode.continues < 0) return Number.POSITIVE_INFINITY;
+    return Math.max(0, this.mode.continues - this.continues);
+  }
+
+  useContinue(): boolean {
+    if (!this.canContinue()) return false;
+    this.continues++;
+    this.score = 0;
+    this.lives = this.mode.startingLives;
+    this.bombs = this.mode.startingBombs;
+    this.power = 1;
+    this.mode.extendCount = 0;
+    return true;
+  }
+
   nextStage() {
     this.stageIndex++;
   }

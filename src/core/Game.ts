@@ -73,6 +73,15 @@ class Game {
     this.state = 'playing';
   }
 
+  public continueGame() {
+    if (!this.session.useContinue()) return;
+    this.playerBullets = [];
+    this.enemyBullets = [];
+    this.player.respawn();
+    this.player.apply(this.session);
+    this.state = 'playing';
+  }
+
   public start() {
     let lastTime = performance.now();
 
@@ -206,8 +215,8 @@ class Game {
     if (this.input.wasPressed("Enter")) {
       if (this.state === 'title') this.startNewGame();
       else if (this.state === 'stageclear') this.state = 'title';
-      else if (this.state === 'gameover' && this.session.mode.canContinue()) {
-        this.startNewGame();
+      else if (this.state === 'gameover' && this.session.canContinue()) {
+        this.continueGame();
       }
     }
 

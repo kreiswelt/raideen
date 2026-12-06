@@ -10,7 +10,10 @@ export abstract class GameMode {
   abstract readonly scoreMultiplier: number;
   abstract readonly extendsAt: number; // score per extend
   extendCount = 0;
-  abstract canContinue(): boolean;
+
+  canContinue(usedContinues = 0): boolean {
+    return this.continues < 0 || usedContinues < this.continues;
+  }
 }
 
 export class ArcadeMode extends GameMode {
@@ -21,9 +24,6 @@ export class ArcadeMode extends GameMode {
   readonly continues = 3;
   readonly scoreMultiplier = 1;
   readonly extendsAt = 1_000_000;
-  canContinue(): boolean {
-    return this.continues < 0 || this.continues > 0;
-  }
 }
 
 export class PracticeMode extends GameMode {
@@ -34,9 +34,6 @@ export class PracticeMode extends GameMode {
   readonly continues = -1;
   readonly scoreMultiplier = 0; // no scoring
   readonly extendsAt = Number.POSITIVE_INFINITY;
-  canContinue(): boolean {
-    return true;
-  }
 }
 
 export class BossRushMode extends GameMode {
@@ -47,9 +44,6 @@ export class BossRushMode extends GameMode {
   readonly continues = 1;
   readonly scoreMultiplier = 2;
   readonly extendsAt = 500_000;
-  canContinue(): boolean {
-    return this.continues > 0;
-  }
 }
 
 export class ScoreAttackMode extends GameMode {
@@ -60,9 +54,6 @@ export class ScoreAttackMode extends GameMode {
   readonly continues = 1;
   readonly scoreMultiplier = 2;
   readonly extendsAt = 500_000;
-  canContinue(): boolean {
-    return this.continues > 0;
-  }
 }
 
 export const createMode = (id: GameModeId): GameMode => {
