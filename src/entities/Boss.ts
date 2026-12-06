@@ -2,7 +2,6 @@ import type Input from "../core/Input";
 import type Renderer from "../core/Renderer";
 import { CANVAS_H, CANVAS_W } from "../core/Types";
 import type { ShootPattern } from "../patterns/Patterns";
-import type Bullet from "./Bullet";
 import type { FireFn } from "./Bullet";
 import { Minion } from "./Enemy";
 
