@@ -151,6 +151,9 @@ class Stage1 extends Stage {
     this.stageTimer = 0;
     this.midBoss = null;
     this.boss = null;
+    for (const event of this.events) {
+      event.spawned = false;
+    }
   }
 
   draw(renderer: Renderer): void {
