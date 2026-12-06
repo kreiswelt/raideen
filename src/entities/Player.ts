@@ -85,7 +85,6 @@ class Player extends Entity {
     this.position.x = CANVAS_W / 2;
     this.position.y = CANVAS_H - 100;
     this.fireCooldown = 0;
-    this.powerLevel = 1;
     this.invincibleCooldown = this.invincibleInterval;
   }
 

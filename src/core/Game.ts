@@ -69,6 +69,7 @@ class Game {
     this.powerUps = [];
     this.effects = [];
     this.player.respawn();
+    this.player.apply(this.session);
     this.state = 'playing';
   }
 
@@ -175,6 +176,7 @@ class Game {
             } else {
               this.player.respawn(); // reset position to bottom center
             }
+            this.player.apply(this.session);
           }
         }
 
@@ -198,6 +200,7 @@ class Game {
             } else {
               this.player.respawn(); // reset position to bottom center
             }
+            this.player.apply(this.session);
           }
         }
 

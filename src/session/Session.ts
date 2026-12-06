@@ -33,6 +33,7 @@ class Session {
 
   loseLife(): boolean {
     this.lives--;
+    this.power = 1;
 
     // refill bombs
     this.bombs = this.mode.startingBombs;
