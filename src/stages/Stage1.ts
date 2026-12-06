@@ -52,8 +52,8 @@ class Stage1 extends Stage {
       this.midBoss = this.spawnMidBoss(playerPos);
     }
 
-    // check boss threshold (~80% of stageDuration)
-    if (!this.boss && this.stageTimer >= this.stageDuration * 0.8) {
+    // check boss threshold (~100% of stageDuration)
+    if (!this.boss && this.stageTimer >= this.stageDuration) {
       this.boss = this.spawnBoss(playerPos);
     }
 
@@ -61,17 +61,11 @@ class Stage1 extends Stage {
     if (this.midBoss) this.midBoss.update(dt, _input);
     if (this.boss) this.boss.update(dt, _input);
 
-    // collision check
-
-    // completion check
-    if (!this.stageCompleted) {
-      const isBossDead = this.boss?.alive === false;
-      const timeUp = this.stageTimer >= this.stageDuration;
-      if (isBossDead || timeUp) {
-        this.stageCompleted = true;
-        session.addScore(10000);
-        session.nextStage();
-      }
+    // completion check: stage clears when the boss is defeated
+    if (!this.stageCompleted && this.boss !== null && !this.boss.alive) {
+      this.stageCompleted = true;
+      session.addScore(10000);
+      session.nextStage();
     }
   }
 
