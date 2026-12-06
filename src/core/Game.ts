@@ -140,46 +140,37 @@ class Game {
           }
         }
 
-        // collision: enemy bullets vs player
-        for (const b of this.enemyBullets) {
-          if (!b.alive) continue;
-          if (circleCollides(b.position, b.radius, this.player.position, this.player.radius)) {
-            b.alive = false;
-            if (this.player.isInvincible()) continue;
-
-            this.effects.push(...createExplosion(this.player.position.x, this.player.position.y));
-
-            // player got hit
-            if (!this.session.loseLife()) {
-              this.state = 'gameover';
-            } else {
-              this.player.respawn(); // reset position to bottom center
-            }
+        // collision: powerUps vs player (always active, even while invincible)
+        for (const p of this.powerUps) {
+          if (!p.alive) continue;
+          if (circleCollides(p.position, p.radius, this.player.position, this.player.radius)) {
+            p.alive = false;
+            this.session.mutate(p);
             this.player.apply(this.session);
           }
         }
 
-        // collision: enemy and powerUp vs player
-        for (const x of [...this.enemies, ...this.currentStage.getBosses(), ...this.powerUps]) {
+        // collision: enemy bullets & enemies/bosses vs player
+        if (!this.player.isInvincible()) {
+          let hit = false;
+          for (const b of this.enemyBullets) {
+            if (!b.alive) continue;
+            if (circleCollides(b.position, b.radius, this.player.position, this.player.radius)) {
+              b.alive = false;
+              this.damagePlayer();
+              hit = true;
+              break;
+            }
+          }
+
+          if (!hit) {
+            for (const x of [...this.enemies, ...this.currentStage.getBosses()]) {
           if (!x.alive) continue;
           if (circleCollides(x.position, x.radius, this.player.position, this.player.radius)) {
-            if (x instanceof PowerUp) {
-              x.alive = false;
-              this.session.mutate(x);
-              this.player.apply(this.session);
-              continue;
+                this.damagePlayer();
+                break;
+              }
             }
-
-            if (this.player.isInvincible()) continue;
-
-            // player got hit
-            this.effects.push(...createExplosion(this.player.position.x, this.player.position.y));
-            if (!this.session.loseLife()) {
-              this.state = 'gameover';
-            } else {
-              this.player.respawn(); // reset position to bottom center
-            }
-            this.player.apply(this.session);
           }
         }
 
@@ -243,6 +234,18 @@ class Game {
     if (this.state === 'paused') this.ui.drawPause(this.renderer);
     if (this.state === 'gameover') this.ui.drawGameOver(this.renderer, this.session);
     if (this.state === 'stageclear') this.ui.drawStageClear(this.renderer, this.session);
+  }
+
+  private damagePlayer(): void {
+    this.effects.push(...createExplosion(this.player.position.x, this.player.position.y));
+
+    if (!this.session.loseLife()) {
+      this.player.alive = false;
+      this.state = 'gameover';
+    } else {
+      this.player.respawn();
+    }
+    this.player.apply(this.session);
   }
 
   private blastMinion(e: Minion, amount: number, particleCount: number, killScore: number): void {
