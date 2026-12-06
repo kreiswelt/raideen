@@ -20,7 +20,7 @@ class Game {
   private readonly input: Input;
   private readonly player: Player;
 
-  private state: GameState = 'playing'; //testing
+  private state: GameState = 'title';
   private accumulator: number = 0;
   private maxFrameTime = 0.25; // cap delta
 
@@ -52,6 +52,13 @@ class Game {
     this.ui = new UI();
 
     this.currentStage = new Stage1(this.spawnEnemyBullets);
+  }
+
+  public startNewGame() {
+    this.session.reset();
+    this.dropBag.reset();
+    this.currentStage.reset();
+    this.state = 'playing';
   }
 
   public start() {
@@ -92,13 +99,11 @@ class Game {
         this.enemyBullets = this.enemyBullets.filter(b => b.alive);
         this.enemies = this.enemies.filter(e => e.alive);
         this.powerUps = this.powerUps.filter(p => p.alive);
-        this.effects = this.effects.filter(e => e.alive);
 
         for (const b of this.playerBullets) b.update(dt, this.input);
         for (const b of this.enemyBullets) b.update(dt, this.input);
         for (const e of this.enemies) e.update(dt, this.input);
         for (const p of this.powerUps) p.update(dt, this.input);
-        for (const e of this.effects) e.update(dt, this.input);
 
         // collision: player bullets vs enemies
         for (const b of this.playerBullets) {
@@ -171,6 +176,7 @@ class Game {
               continue;
             }
             // player got hit
+            this.effects.push(...createExplosion(this.player.position.x, this.player.position.y));
             if (!this.session.loseLife()) {
               this.state = 'gameover';
             } else {
@@ -182,12 +188,37 @@ class Game {
         // spawn enemies
         // Handled by currentStage
 
+        // check stage completion
+        if (this.currentStage.isComplete()) {
+          this.state = 'stageclear';
+        }
+
+        this.effects = this.effects.filter(e => e.alive);
+        for (const e of this.effects) e.update(dt, this.input);
+        break;
+      case 'title':
+      case 'stageclear':
+      case 'gameover':
         break;
     }
 
     if (this.input.wasPressed("KeyP") || this.input.wasPressed("Escape")) {
       if (this.state === 'playing') this.state = 'paused';
       else if (this.state === 'paused') this.state = 'playing';
+      else if (this.state === 'stageclear') this.state = 'title';
+      else if (this.state === 'gameover') this.state = 'title';
+    }
+
+    if (this.input.wasPressed("Enter")) {
+      if (this.state === 'title') this.startNewGame();
+      else if (this.state === 'stageclear') this.state = 'title';
+      else if (this.state === 'gameover' && this.session.mode.canContinue()) {
+        this.startNewGame();
+      }
+    }
+
+    if (this.input.wasPressed("Space") && this.state === 'title') {
+      this.startNewGame();
     }
 
     this.input.endFrame();
@@ -205,8 +236,10 @@ class Game {
     for (const e of this.effects) e.draw(this.renderer);
 
     this.ui.drawHUD(this.renderer, this.session);
+    if (this.state === 'title') this.ui.drawTitle(this.renderer);
     if (this.state === 'paused') this.ui.drawPause(this.renderer);
     if (this.state === 'gameover') this.ui.drawGameOver(this.renderer, this.session);
+    if (this.state === 'stageclear') this.ui.drawStageClear(this.renderer, this.session);
   }
 }
 

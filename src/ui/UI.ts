@@ -55,6 +55,37 @@ class UI {
     }
     ctx.fillText("Press Esc for Menu", this.centerX, 390);
   }
+
+  drawTitle(renderer: Renderer) {
+    const ctx = renderer.Context;
+
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "32px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("R A I D E N", this.centerX, 280);
+
+    ctx.font = "18px monospace";
+    ctx.fillText("Press Enter to start", this.centerX, 390);
+  }
+
+  drawStageClear(renderer: Renderer, session: Session) {
+    const ctx = renderer.Context;
+
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "32px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("STAGE CLEAR", this.centerX, 280);
+
+    ctx.font = "18px monospace";
+    ctx.fillText(`SCORE: ${session.score}`, this.centerX, 320);
+    ctx.fillText("Press Enter for Menu", this.centerX, 390);
+  }
 }
 
 export default UI;
