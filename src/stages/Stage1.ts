@@ -151,6 +151,7 @@ class Stage1 extends Stage {
     this.stageTimer = 0;
     this.midBoss = null;
     this.boss = null;
+    this.stageCompleted = false;
     for (const event of this.events) {
       event.spawned = false;
     }
