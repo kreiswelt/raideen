@@ -165,8 +165,8 @@ class Game {
 
           if (!hit) {
             for (const x of [...this.enemies, ...this.currentStage.getBosses()]) {
-          if (!x.alive) continue;
-          if (circleCollides(x.position, x.radius, this.player.position, this.player.radius)) {
+              if (!x.alive) continue;
+              if (circleCollides(x.position, x.radius, this.player.position, this.player.radius)) {
                 this.damagePlayer();
                 break;
               }
@@ -251,7 +251,7 @@ class Game {
   private blastMinion(e: Minion, amount: number, particleCount: number, killScore: number): void {
     e.takeDamage(amount);
     if (!e.alive) {
-        this.effects.push(...createExplosion(e.position.x, e.position.y, particleCount));
+      this.effects.push(...createExplosion(e.position.x, e.position.y, particleCount));
       this.session.addScore(killScore);
 
       const drop = this.dropBag.next();
@@ -262,8 +262,9 @@ class Game {
   }
 
   private dropBomb(): void {
-    // bomb does heavy damage
+    // bomb does heavy damage and grants brief invincibility
     const bomb = { damage: 30 };
+    this.player.grantInvincibility(1.5);
 
     // clear enemy bullets
     this.enemyBullets.forEach(b => b.alive = false);
