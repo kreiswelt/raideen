@@ -16,7 +16,7 @@ abstract class Minion extends Entity {
   protected abstract fire: FireFn;
   protected abstract readonly maxHp: number;
   protected abstract currentHp: number;
-  abstract getHit(b: Bullet): void;
+  abstract takeDamage(amount: number): void;
 }
 
 class Enemy extends Minion {
@@ -108,8 +108,8 @@ class Enemy extends Minion {
     return this.shootCooldown <= 0;
   }
 
-  getHit(b: Bullet): void {
-    this.currentHp = Math.max(0, this.currentHp - b.damage);
+  takeDamage(amount: number): void {
+    this.currentHp = Math.max(0, this.currentHp - amount);
     this.alive = this.currentHp !== 0;
   }
 }

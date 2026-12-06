@@ -2,7 +2,7 @@ import { circleCollides } from "../collision/Collision";
 import type { FireFn } from "../entities/Bullet";
 import type Bullet from "../entities/Bullet";
 import { createExplosion, Effect } from "../entities/Effect";
-import Enemy from "../entities/Enemy";
+import Enemy, { Minion } from "../entities/Enemy";
 import Player from "../entities/Player";
 import PowerUp from "../entities/PowerUp";
 import { createMode, type GameModeId } from "../gamemode/GameMode";
@@ -123,16 +123,8 @@ class Game {
           for (const e of this.enemies) {
             if (!e.alive) continue;
             if (circleCollides(b.position, b.radius, e.position, e.radius)) {
-              e.getHit(b);
+              this.blastMinion(e, b.damage, 30);
               b.alive = false;
-              if (!e.alive) {
-                this.effects.push(...createExplosion(e.position.x, e.position.y, 30));
-
-                const drop = this.dropBag.next();
-                if (drop) {
-                  this.powerUps.push(new PowerUp(e.position.x, e.position.y, drop));
-                }
-              }
 
               // score
               this.session.addScore(10);
@@ -143,16 +135,8 @@ class Game {
           for (const e of this.currentStage.getBosses()) {
             if (!e.alive) continue;
             if (circleCollides(b.position, b.radius, e.position, e.radius)) {
-              e.getHit(b);
+              this.blastMinion(e, b.damage, 100);
               b.alive = false;
-              if (!e.alive) {
-                this.effects.push(...createExplosion(e.position.x, e.position.y, 100));
-
-                const drop = this.dropBag.next();
-                if (drop) {
-                  this.powerUps.push(new PowerUp(e.position.x, e.position.y, drop));
-                }
-              }
 
               // score
               this.session.addScore(100);
@@ -266,6 +250,20 @@ class Game {
     if (this.state === 'stageclear') this.ui.drawStageClear(this.renderer, this.session);
   }
 
+  private blastMinion(e: Minion, amount: number, particleCount: number | null = null): void {
+    e.takeDamage(amount);
+    if (!e.alive) {
+      if (particleCount) {
+        this.effects.push(...createExplosion(e.position.x, e.position.y, particleCount));
+      }
+
+      const drop = this.dropBag.next();
+      if (drop) {
+        this.powerUps.push(new PowerUp(e.position.x, e.position.y, drop));
+      }
+    }
+  }
+
   private dropBomb(): void {
     // bomb does heavy damage
     const bomb = { damage: 30 };
@@ -276,12 +274,12 @@ class Game {
     // damage all enemies
     for (const e of this.enemies) {
       if (e.alive) {
-        e.getHit(bomb as any);
+        this.blastMinion(e, bomb.damage);
       }
     }
     for (const boss of this.currentStage.getBosses()) {
       if (boss.alive) {
-        boss.getHit(bomb as any);
+        this.blastMinion(boss, bomb.damage);
       }
     }
 

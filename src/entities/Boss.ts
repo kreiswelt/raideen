@@ -93,8 +93,8 @@ class Boss extends Minion {
     return this.shootCooldown <= 0;
   }
 
-  getHit(b: Bullet): void {
-    this.currentHp = Math.max(0, this.currentHp - b.damage);
+  takeDamage(amount: number): void {
+    this.currentHp = Math.max(0, this.currentHp - amount);
 
     let counter = 0;
     let nextHpLimit = 0;
