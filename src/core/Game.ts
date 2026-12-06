@@ -123,23 +123,18 @@ class Game {
           for (const e of this.enemies) {
             if (!e.alive) continue;
             if (circleCollides(b.position, b.radius, e.position, e.radius)) {
-              this.blastMinion(e, b.damage, 30);
+              this.blastMinion(e, b.damage, 30, 100);
               b.alive = false;
-
-              // score
-              this.session.addScore(10);
               break;
             }
           }
 
+          if (!b.alive) continue;
           for (const e of this.currentStage.getBosses()) {
             if (!e.alive) continue;
             if (circleCollides(b.position, b.radius, e.position, e.radius)) {
-              this.blastMinion(e, b.damage, 100);
+              this.blastMinion(e, b.damage, 100, 1000);
               b.alive = false;
-
-              // score
-              this.session.addScore(100);
               break;
             }
           }
@@ -250,12 +245,11 @@ class Game {
     if (this.state === 'stageclear') this.ui.drawStageClear(this.renderer, this.session);
   }
 
-  private blastMinion(e: Minion, amount: number, particleCount: number | null = null): void {
+  private blastMinion(e: Minion, amount: number, particleCount: number, killScore: number): void {
     e.takeDamage(amount);
     if (!e.alive) {
-      if (particleCount) {
         this.effects.push(...createExplosion(e.position.x, e.position.y, particleCount));
-      }
+      this.session.addScore(killScore);
 
       const drop = this.dropBag.next();
       if (drop) {
@@ -274,12 +268,12 @@ class Game {
     // damage all enemies
     for (const e of this.enemies) {
       if (e.alive) {
-        this.blastMinion(e, bomb.damage);
+        this.blastMinion(e, bomb.damage, 30, 100);
       }
     }
     for (const boss of this.currentStage.getBosses()) {
       if (boss.alive) {
-        this.blastMinion(boss, bomb.damage);
+        this.blastMinion(boss, bomb.damage, 100, 1000);
       }
     }
 
