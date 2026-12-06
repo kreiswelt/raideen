@@ -1,16 +1,16 @@
 import type { PowerUpType } from "../entities/PowerUp";
 
-type DropEntry = PowerUpType | null;
+export type DropEntry = PowerUpType | null;
 
-class DropBag {
-  private readonly entries: DropEntry[];
+class DropBag<T> {
+  private readonly entries: T[];
   private index = 0;
 
-  constructor(entries: DropEntry[]) {
+  constructor(entries: T[]) {
     this.entries = entries;
   }
 
-  next(): DropEntry {
+  next(): T {
     const entry = this.entries[this.index];
     this.index = (this.index + 1) % this.entries.length;
     return entry;

@@ -10,10 +10,10 @@ import Session from "../session/Session";
 import type Stage from "../stages/Stage";
 import Stage1 from "../stages/Stage1";
 import UI from "../ui/UI";
-import DropBag from "../utils/DropBag";
+import DropBag, { type DropEntry } from "../utils/DropBag";
 import Input from "./Input";
 import Renderer from "./Renderer";
-import { FIXED_DT, type GameState } from "./Types";
+import { CANVAS_H, CANVAS_W, FIXED_DT, type GameState } from "./Types";
 
 class Game {
   private readonly renderer: Renderer;
@@ -29,11 +29,15 @@ class Game {
   private enemies: Enemy[] = [];
   private powerUps: PowerUp[] = [];
   private effects: Effect[] = [];
-  private dropBag = new DropBag([
+  private dropBag = new DropBag<DropEntry>([
     null, null, 'P', null, null,
     null, 'B', null, null, 'P',
     null, null, null, null, '1UP',
     null, null, null, 'P', null,
+  ]);
+
+  private explosiveBag = new DropBag<number>([
+    0.7, 0.3, 0.5, 0.2, 0.8, 0.4, 0.6
   ]);
 
   private session: Session;
@@ -57,6 +61,7 @@ class Game {
   public startNewGame() {
     this.session.reset();
     this.dropBag.reset();
+    this.explosiveBag.reset();
     this.currentStage.reset();
     this.state = 'playing';
   }
@@ -193,6 +198,11 @@ class Game {
           this.state = 'stageclear';
         }
 
+        // bomb
+        if (this.input.wasPressed("KeyX") && this.session.useBomb()) {
+          this.dropBomb();
+        }
+
         this.effects = this.effects.filter(e => e.alive);
         for (const e of this.effects) e.update(dt, this.input);
         break;
@@ -240,6 +250,35 @@ class Game {
     if (this.state === 'paused') this.ui.drawPause(this.renderer);
     if (this.state === 'gameover') this.ui.drawGameOver(this.renderer, this.session);
     if (this.state === 'stageclear') this.ui.drawStageClear(this.renderer, this.session);
+  }
+
+  private dropBomb(): void {
+    // bomb does heavy damage
+    const bomb = { damage: 30 };
+
+    // clear enemy bullets
+    this.enemyBullets.forEach(b => b.alive = false);
+
+    // damage all enemies
+    for (const e of this.enemies) {
+      if (e.alive) {
+        e.getHit(bomb as any);
+      }
+    }
+    for (const boss of this.currentStage.getBosses()) {
+      if (boss.alive) {
+        boss.getHit(bomb as any);
+      }
+    }
+
+    // bomb explosion
+    for (let i = 0; i < 5; i++) {
+      this.effects.push(...createExplosion(
+        this.explosiveBag.next() * CANVAS_W,
+        this.explosiveBag.next() * CANVAS_H,
+        150
+      ));
+    }
   }
 }
 

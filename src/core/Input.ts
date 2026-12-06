@@ -64,6 +64,10 @@ class Input {
   isShooting(): boolean {
     return this.isDown("Space") || this.isDown("KeyZ");
   }
+
+  isBomb(): boolean {
+    return this.isDown("KeyX");
+  }
 }
 
 export default Input;
