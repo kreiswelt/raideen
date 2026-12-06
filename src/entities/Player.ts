@@ -14,15 +14,23 @@ class Player extends Entity {
 
   private readonly fire;
 
+  private invincibleInterval = 5; //seconds
+  private invincibleCooldown = 0;
+
   constructor(fire: FireFn) {
     // radius 4 - small hitbox
     const hitbox = 4;
     super(CANVAS_W / 2, CANVAS_H - 100, hitbox);
 
     this.fire = fire;
+    this.invincibleCooldown = this.invincibleInterval;
   }
 
   update(dt: number, input: Input): void {
+    if (this.isInvincible()) {
+      this.invincibleCooldown = Math.max(0, this.invincibleCooldown - dt);
+    }
+
     const dir = input.getMoveDirection();
     this.velocity.x = dir.x * this.moveSpeed;
     this.velocity.y = dir.y * this.moveSpeed;
@@ -52,7 +60,15 @@ class Player extends Entity {
   }
 
   draw(renderer: Renderer): void {
+    if (!this.alive) return;
+
     const ctx = renderer.Context;
+
+    if (this.isInvincible())
+    {
+      ctx.fillStyle = `hsl(${Math.random() * 45}, 100%, 55%)`;
+      ctx.fillRect(this.position.x - 15, this.position.y - 15, 30, 30);
+    }
 
     // sprite 24x24
     ctx.fillStyle = "#00aaff";
@@ -70,10 +86,15 @@ class Player extends Entity {
     this.position.y = CANVAS_H - 100;
     this.fireCooldown = 0;
     this.powerLevel = 1;
+    this.invincibleCooldown = this.invincibleInterval;
   }
 
   apply(session: Session) {
     this.powerLevel = session.power;
+  }
+
+  isInvincible(): boolean {
+    return this.invincibleCooldown > 0;
   }
 }
 

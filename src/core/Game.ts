@@ -165,6 +165,8 @@ class Game {
           if (!b.alive) continue;
           if (circleCollides(b.position, b.radius, this.player.position, this.player.radius)) {
             b.alive = false;
+            if (this.player.isInvincible()) continue;
+
             this.effects.push(...createExplosion(this.player.position.x, this.player.position.y));
 
             // player got hit
@@ -186,6 +188,9 @@ class Game {
               this.player.apply(this.session);
               continue;
             }
+
+            if (this.player.isInvincible()) continue;
+
             // player got hit
             this.effects.push(...createExplosion(this.player.position.x, this.player.position.y));
             if (!this.session.loseLife()) {
