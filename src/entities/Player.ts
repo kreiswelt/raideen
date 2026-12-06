@@ -14,7 +14,7 @@ class Player extends Entity {
 
   private readonly fire;
 
-  private invincibleInterval = 5; //seconds
+  private readonly invincibleInterval = 2; // seconds
   private invincibleCooldown = 0;
 
   constructor(fire: FireFn) {
@@ -23,7 +23,6 @@ class Player extends Entity {
     super(CANVAS_W / 2, CANVAS_H - 100, hitbox);
 
     this.fire = fire;
-    this.invincibleCooldown = this.invincibleInterval;
   }
 
   update(dt: number, input: Input): void {
@@ -63,11 +62,11 @@ class Player extends Entity {
     if (!this.alive) return;
 
     const ctx = renderer.Context;
+    const blinkOff = this.isInvincible() && Math.floor(this.invincibleCooldown * 12) % 2 === 0;
 
-    if (this.isInvincible())
-    {
-      ctx.fillStyle = `hsl(${Math.random() * 45}, 100%, 55%)`;
-      ctx.fillRect(this.position.x - 15, this.position.y - 15, 30, 30);
+    ctx.save();
+    if (blinkOff) {
+      ctx.globalAlpha = 0.35;
     }
 
     // sprite 24x24
@@ -79,17 +78,23 @@ class Player extends Entity {
     ctx.beginPath();
     ctx.arc(this.position.x, this.position.y, this.radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 
   respawn(): void {
+    this.alive = true;
     this.position.x = CANVAS_W / 2;
     this.position.y = CANVAS_H - 100;
     this.fireCooldown = 0;
-    this.invincibleCooldown = this.invincibleInterval;
+    this.grantInvincibility(this.invincibleInterval);
   }
 
   apply(session: Session) {
     this.powerLevel = session.power;
+  }
+
+  grantInvincibility(seconds: number): void {
+    this.invincibleCooldown = Math.max(this.invincibleCooldown, seconds);
   }
 
   isInvincible(): boolean {
