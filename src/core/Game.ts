@@ -63,6 +63,12 @@ class Game {
     this.dropBag.reset();
     this.explosiveBag.reset();
     this.currentStage.reset();
+    this.playerBullets = [];
+    this.enemyBullets = [];
+    this.enemies = [];
+    this.powerUps = [];
+    this.effects = [];
+    this.player.respawn();
     this.state = 'playing';
   }
 
