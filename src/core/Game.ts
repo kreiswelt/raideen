@@ -260,7 +260,17 @@ class Game {
         break;
     }
 
-    if (this.input.wasPressed("KeyP") || this.input.wasPressed("Escape")) {
+    if (this.input.wasPressed("KeyP")) {
+      if (this.state === 'playing') {
+        this.state = 'paused';
+        this.audio.pauseBgm();
+      } else if (this.state === 'paused') {
+        this.state = 'playing';
+        this.audio.resumeBgm();
+      }
+    }
+
+    if (this.input.wasPressed("Escape")) {
       if (this.state === 'playing') {
         this.state = 'paused';
         this.audio.pauseBgm();
