@@ -80,7 +80,7 @@ class Stage1 extends Stage {
 
   private spawnBoss(playerPos: Vector2): Boss {
     const x = CANVAS_W / 2;
-    const y = 180;
+    const y = 250;
     // Boss: 3 phases, each with different shoot patterns
     const bossPhases: BossPhase[] = [
       {

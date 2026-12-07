@@ -1,6 +1,6 @@
 import type Input from "../core/Input";
 import type Renderer from "../core/Renderer";
-import { CANVAS_H, CANVAS_W } from "../core/Types";
+import { CANVAS_H } from "../core/Types";
 import type { ShootPattern } from "../patterns/Patterns";
 import type { FireFn } from "./Bullet";
 import { Minion } from "./Enemy";
@@ -30,7 +30,7 @@ class Boss extends Minion {
   private currentShootPattern = 0;
 
   constructor(x: number, y: number, phases: BossPhase[], fire: FireFn) {
-    const hitbox = 50;
+    const hitbox = 25;
     super(x, y, hitbox);
 
     this.fire = fire;
@@ -75,11 +75,22 @@ class Boss extends Minion {
     const ctx = renderer.Context;
 
     ctx.fillStyle = "#ff8800";
-    ctx.fillRect(this.position.x - 16, this.position.y - 16, 32, 32);
+    ctx.fillRect(this.position.x - 32, this.position.y - 32, 64, 64);
 
-    // HP bar at top (below HUD)
-    ctx.fillStyle = "rgba(255, 0, 0, 0.5)";
-    ctx.fillRect(0, 92, (CANVAS_W * (this.currentHp / this.maxHp)), 12);
+    // HP bar above this boss (offset 24px above sprite center, centered horizontally)
+    const barWidth = 120;
+    const barHeight = 8;
+    const barX = this.position.x - barWidth / 2;
+    const barY = this.position.y - 40;
+    const pct = this.currentHp / this.maxHp;
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+    ctx.fillRect(barX, barY, barWidth, barHeight);
+    ctx.fillStyle = "rgba(255, 0, 0, 0.8)";
+    ctx.fillRect(barX, barY, barWidth * pct, barHeight);
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(barX, barY, barWidth, barHeight);
 
     // hitbox debug
     ctx.fillStyle = "#ff0000";
