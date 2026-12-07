@@ -24,6 +24,11 @@ class Session {
     this.checkExtend();
   }
 
+  addGraze(points = 50) {
+    this.graze++;
+    this.addScore(points);
+  }
+
   private checkExtend() {
     const nextExtend = (this.mode.extendsAt * (this.mode.extendCount + 1));
     if (this.score >= nextExtend) {

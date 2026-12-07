@@ -11,6 +11,7 @@ class Bullet extends Entity {
   readonly speed: number;
   readonly damage: number;
   readonly angle: number;
+  grazed = false;
 
   constructor(x: number,
     y: number,

@@ -2,7 +2,7 @@ import AudioManager from "../audio/Audio";
 import { circleCollides } from "../collision/Collision";
 import type { FireFn } from "../entities/Bullet";
 import type Bullet from "../entities/Bullet";
-import { createExplosion, Effect } from "../entities/Effect";
+import { createExplosion, createGrazeSparks, Effect } from "../entities/Effect";
 import Enemy, { Minion } from "../entities/Enemy";
 import Player from "../entities/Player";
 import PowerUp from "../entities/PowerUp";
@@ -216,6 +216,11 @@ class Game {
               this.damagePlayer();
               hit = true;
               break;
+            } else if (!b.grazed && circleCollides(b.position, b.radius, this.player.position, this.player.grazeRadius)) {
+              b.grazed = true;
+              this.session.addGraze(50);
+              this.audio.playSfx("graze");
+              this.effects.push(...createGrazeSparks(b.position.x, b.position.y));
             }
           }
 

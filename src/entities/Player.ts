@@ -7,6 +7,7 @@ import Entity from "./Entity";
 
 
 class Player extends Entity {
+  readonly grazeRadius = 18;
   private readonly moveSpeed = 220; // pixel per sec
   private readonly bulletSpeed = 480; // pixel per sec
   private readonly fireRate = 10; // shots per sec

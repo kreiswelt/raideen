@@ -8,20 +8,19 @@ class Effect extends Entity {
   private decay: number;
   private hue: number;
 
-  constructor(x: number, y: number) {
+  constructor(x: number, y: number, hue = Math.floor(Math.random() * 45), speedScale = 1) {
     super(x, y, Math.random() * 3 + 1);
 
     // Random angle and speed create a circular burst
     const angle = Math.random() * Math.PI * 2;
-    const speed = Math.random() * 6 + 2;
+    const speed = (Math.random() * 6 + 2) * speedScale;
     this.velocity.x = Math.cos(angle) * speed;
     this.velocity.y = Math.sin(angle) * speed;
 
     this.alpha = 1; // Opacity (1 = fully visible, 0 = invisible)
     this.decay = Math.random() * 0.02 + 0.015; // Fade speed
 
-    // Warm fire colors (reds, oranges, yellows)
-    this.hue = Math.floor(Math.random() * 45);
+    this.hue = hue;
   }
 
   update(_dt: number, _input: Input): void {
@@ -60,7 +59,16 @@ const createExplosion = (x: number, y: number, count = 60): Effect[] => {
   return result;
 }
 
+const createGrazeSparks = (x: number, y: number, count = 4): Effect[] => {
+  const result: Effect[] = [];
+  for (let i = 0; i < count; i++) {
+    result.push(new Effect(x, y, 185 + Math.floor(Math.random() * 25), 0.55));
+  }
+  return result;
+}
+
 export {
   createExplosion,
+  createGrazeSparks,
   Effect,
 }

@@ -32,6 +32,7 @@ class UI {
     }
     ctx.fillText(`BOMBS ${remainingBombs}`, padding, 40);
     ctx.fillText(`POWER ${session.power}`, padding, 60);
+    ctx.fillText(`GRAZE ${session.graze}`, padding, 80);
 
     ctx.textAlign = "right";
     ctx.font = "12px monospace";
@@ -127,7 +128,8 @@ class UI {
     ctx.fillStyle = "#fff";
     ctx.font = "18px monospace";
     ctx.fillText(`SCORE: ${session.score}`, this.centerX, 325);
-    ctx.fillText("Press Enter for Menu", this.centerX, 390);
+    ctx.fillText(`GRAZE: ${session.graze}`, this.centerX, 355);
+    ctx.fillText("Press Enter to Continue", this.centerX, 405);
   }
 
   drawModeSelect(renderer: Renderer, modeId: GameModeId, bestScore = 0) {

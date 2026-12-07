@@ -9,6 +9,7 @@ export type SfxId =
   | "extend"
   | "bossWarning"
   | "playerHit"
+  | "graze"
   | "menuMove"
   | "menuConfirm";
 
@@ -31,6 +32,8 @@ class AudioManager {
   private bgmTimer: number | null = null;
   private bgmPaused = false;
   private bgmStep = 0;
+  private lastShotTime = 0;
+  private lastGrazeTime = 0;
 
   applySettings(settings: GameSettings): void {
     this.muted = settings.muted;
@@ -72,6 +75,8 @@ class AudioManager {
 
     switch (sfx) {
       case "shot":
+        if (now - this.lastShotTime < 0.045) return;
+        this.lastShotTime = now;
         this.playTone(ctx, "square", 880, 320, 0.055, vol * 0.14, now);
         break;
       case "powerup":
@@ -100,6 +105,11 @@ class AudioManager {
       case "playerHit":
         this.playNoise(ctx, 0.35, 1100, vol * 0.45, now);
         this.playTone(ctx, "sawtooth", 300, 60, 0.35, vol * 0.35, now);
+        break;
+      case "graze":
+        if (now - this.lastGrazeTime < 0.05) return;
+        this.lastGrazeTime = now;
+        this.playTone(ctx, "sine", 1400, 1800, 0.035, vol * 0.16, now);
         break;
       case "bossWarning":
         for (let i = 0; i < 3; i++) {
