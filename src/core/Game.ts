@@ -340,6 +340,12 @@ class Game {
   }
 
   private damagePlayer(): void {
+    // Autobomb: consume 1 bomb instead of losing a life when available
+    if (this.session.bombs > 0 && this.session.useBomb()) {
+      this.dropBomb();
+      return;
+    }
+
     this.audio.playSfx("playerHit");
     this.effects.push(...createExplosion(this.player.position.x, this.player.position.y));
 
