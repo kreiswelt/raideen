@@ -1,6 +1,6 @@
 import type Input from "../core/Input";
 import type Renderer from "../core/Renderer";
-import { CANVAS_H, CANVAS_W } from "../core/Types";
+import { CANVAS_H, CANVAS_W, STRAIGHT_UP, toRad } from "../core/Types";
 import type Session from "../session/Session";
 import Bullet, { type FireFn } from "./Bullet";
 import Entity from "./Entity";
@@ -8,6 +8,7 @@ import Entity from "./Entity";
 
 class Player extends Entity {
   private readonly moveSpeed = 220; // pixel per sec
+  private readonly bulletSpeed = 480; // pixel per sec
   private readonly fireRate = 10; // shots per sec
   private fireCooldown = 0;
   private powerLevel = 1;
@@ -42,9 +43,35 @@ class Player extends Entity {
     // auto fire
     this.fireCooldown -= dt;
     if (input.isShooting() && this.canShoot()) {
-      const bullet = new Bullet(this.position.x, this.position.y, "player", 120, 10 * this.powerLevel);
-      this.fire(bullet);
+      this.fireVolley();
       this.fireCooldown = 1 / this.fireRate;
+    }
+  }
+
+  private fireVolley(): void {
+    const x = this.position.x;
+    const y = this.position.y;
+    const speed = this.bulletSpeed;
+
+    switch (this.powerLevel) {
+      case 1:
+        this.fire(new Bullet(x, y, "player", speed, 10, STRAIGHT_UP));
+        break;
+      case 2:
+        this.fire(new Bullet(x - 7, y, "player", speed, 8, STRAIGHT_UP));
+        this.fire(new Bullet(x + 7, y, "player", speed, 8, STRAIGHT_UP));
+        break;
+      case 3:
+        this.fire(new Bullet(x, y, "player", speed, 8, STRAIGHT_UP));
+        this.fire(new Bullet(x - 6, y, "player", speed, 6, STRAIGHT_UP - toRad(10)));
+        this.fire(new Bullet(x + 6, y, "player", speed, 6, STRAIGHT_UP + toRad(10)));
+        break;
+      default:
+        this.fire(new Bullet(x - 5, y, "player", speed, 8, STRAIGHT_UP));
+        this.fire(new Bullet(x + 5, y, "player", speed, 8, STRAIGHT_UP));
+        this.fire(new Bullet(x - 10, y, "player", speed, 6, STRAIGHT_UP - toRad(14)));
+        this.fire(new Bullet(x + 10, y, "player", speed, 6, STRAIGHT_UP + toRad(14)));
+        break;
     }
   }
 
