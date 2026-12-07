@@ -11,6 +11,7 @@ class Session {
   graze = 0;
   continues = 0;
   stageIndex = 0;
+  onExtend?: () => void;
 
   constructor(mode: GameMode) {
     this.mode = mode;
@@ -28,6 +29,7 @@ class Session {
     if (this.score >= nextExtend) {
       this.lives++;
       this.mode.extendCount++;
+      this.onExtend?.();
     }
   }
 

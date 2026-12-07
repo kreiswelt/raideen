@@ -37,6 +37,10 @@ class Input {
     return this.pressedThisFrame.has(code);
   }
 
+  wasAnyPressed(): boolean {
+    return this.pressedThisFrame.size > 0;
+  }
+
   // call at the end of each update tick to clear "just pressed" state
   endFrame(): void {
     this.pressedThisFrame.clear();

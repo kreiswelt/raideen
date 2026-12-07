@@ -1,3 +1,4 @@
+import AudioManager from "../audio/Audio";
 import { circleCollides } from "../collision/Collision";
 import type { FireFn } from "../entities/Bullet";
 import type Bullet from "../entities/Bullet";
@@ -6,6 +7,7 @@ import Enemy, { Minion } from "../entities/Enemy";
 import Player from "../entities/Player";
 import PowerUp from "../entities/PowerUp";
 import { createMode, MODES, type GameModeId } from "../gamemode/GameMode";
+import SaveManager from "../save/Save";
 import Session from "../session/Session";
 import type Stage from "../stages/Stage";
 import Stage1 from "../stages/Stage1";
@@ -42,26 +44,43 @@ class Game {
 
   private session: Session;
   private ui: UI;
+  private readonly audio: AudioManager;
+  private readonly save: SaveManager;
   private modeId: GameModeId = 'arcade';
 
   private currentStage: Stage;
   private spawnEnemyBullets: FireFn = (bullet) => this.enemyBullets.push(bullet);
 
   private modeSelectionIndex = 0;
+  private wasBossActive = false;
+  private isNewHighScore = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new Renderer(canvas);
     this.input = new Input();
-    this.player = new Player((b) => this.playerBullets.push(b));
+    this.save = new SaveManager();
+    this.audio = new AudioManager();
+    this.audio.applySettings(this.save.getSettings());
 
-    this.session = new Session(createMode(this.modeId));
+    this.player = new Player((b) => {
+      this.playerBullets.push(b);
+      this.audio.playSfx("shot");
+    });
+
+    this.session = this.createSession(this.modeId);
     this.ui = new UI();
 
     this.currentStage = new Stage1(this.spawnEnemyBullets);
   }
 
+  private createSession(modeId: GameModeId): Session {
+    const session = new Session(createMode(modeId));
+    session.onExtend = () => this.audio.playSfx("extend");
+    return session;
+  }
+
   public startNewGame() {
-    this.session = new Session(createMode(this.modeId));
+    this.session = this.createSession(this.modeId);
     this.session.reset();
     this.dropBag.reset();
     this.explosiveBag.reset();
@@ -71,18 +90,24 @@ class Game {
     this.enemies = [];
     this.powerUps = [];
     this.effects = [];
+    this.wasBossActive = false;
+    this.isNewHighScore = false;
     this.player.respawn();
     this.player.apply(this.session);
     this.state = 'playing';
+    this.audio.playBgm(this.modeId === 'bossrush' ? 'boss' : 'stage1');
   }
 
   public continueGame() {
     if (!this.session.useContinue()) return;
     this.playerBullets = [];
     this.enemyBullets = [];
+    this.isNewHighScore = false;
     this.player.respawn();
     this.player.apply(this.session);
     this.state = 'playing';
+    const bossActive = this.currentStage.getBosses().some(b => b.alive);
+    this.audio.playBgm(bossActive ? 'boss' : 'stage1');
   }
 
   public start() {
@@ -113,11 +138,29 @@ class Game {
   }
 
   protected update(dt: number) {
+    if (this.input.wasAnyPressed()) {
+      this.audio.unlock();
+    }
+
+    if (this.input.wasPressed("KeyM")) {
+      const muted = this.audio.toggleMute();
+      this.save.updateSettings({ muted });
+    }
+
     switch (this.state) {
       case 'playing':
         this.player.update(dt, this.input);
 
         this.currentStage.update(dt, this.input, this.session, this.enemies, this.player.position);
+
+        const bossActive = this.currentStage.getBosses().some(b => b.alive);
+        if (bossActive && !this.wasBossActive) {
+          this.audio.playSfx("bossWarning");
+          this.audio.playBgm("boss");
+        } else if (!bossActive && this.wasBossActive) {
+          this.audio.playBgm("stage1");
+        }
+        this.wasBossActive = bossActive;
 
         this.playerBullets = this.playerBullets.filter(b => b.alive);
         this.enemyBullets = this.enemyBullets.filter(b => b.alive);
@@ -145,7 +188,7 @@ class Game {
           for (const e of this.currentStage.getBosses()) {
             if (!e.alive) continue;
             if (circleCollides(b.position, b.radius, e.position, e.radius)) {
-              this.blastMinion(e, b.damage, 100, 1000);
+              this.blastMinion(e, b.damage, 100, 1000, true);
               b.alive = false;
               break;
             }
@@ -159,6 +202,7 @@ class Game {
             p.alive = false;
             this.session.mutate(p);
             this.player.apply(this.session);
+            this.audio.playSfx(p.type === '1UP' ? 'extend' : 'powerup');
           }
         }
 
@@ -186,17 +230,19 @@ class Game {
           }
         }
 
-        // spawn enemies
-        // Handled by currentStage
+        if (this.state === 'playing') {
+          // check stage completion
+          if (this.currentStage.isComplete()) {
+            this.state = 'stageclear';
+            this.audio.stopBgm();
+            this.save.unlockStage(this.session.stageIndex + 1);
+            this.recordRunScore();
+          }
 
-        // check stage completion
-        if (this.currentStage.isComplete()) {
-          this.state = 'stageclear';
-        }
-
-        // bomb
-        if (this.input.wasPressed("KeyX") && this.session.useBomb()) {
-          this.dropBomb();
+          // bomb
+          if (this.input.wasPressed("KeyX") && this.session.useBomb()) {
+            this.dropBomb();
+          }
         }
 
         this.effects = this.effects.filter(e => e.alive);
@@ -210,31 +256,49 @@ class Game {
     }
 
     if (this.input.wasPressed("KeyP") || this.input.wasPressed("Escape")) {
-      if (this.state === 'playing') this.state = 'paused';
-      else if (this.state === 'paused') this.state = 'playing';
-      else if (this.state === 'stageclear') this.state = 'title';
-      else if (this.state === 'gameover') this.state = 'title';
-      else if (this.state === 'modeselect') this.state = 'title';
+      if (this.state === 'playing') {
+        this.state = 'paused';
+        this.audio.pauseBgm();
+      } else if (this.state === 'paused') {
+        this.state = 'playing';
+        this.audio.resumeBgm();
+      } else if (this.state === 'stageclear' || this.state === 'gameover' || this.state === 'modeselect') {
+        this.state = 'title';
+        this.audio.stopBgm();
+      }
     }
 
     if (this.input.wasPressed("Enter") || this.input.wasPressed("Space")) {
-      if (this.state === 'title') this.state = 'modeselect';
-      else if (this.state === 'modeselect') this.startNewGame();
-      else if (this.state === 'stageclear') this.state = 'title';
-      else if (this.state === 'gameover' && this.session.canContinue()) {
+      if (this.state === 'title') {
+        this.state = 'modeselect';
+        this.audio.playSfx("menuConfirm");
+      } else if (this.state === 'modeselect') {
+        this.audio.playSfx("menuConfirm");
+        this.startNewGame();
+      } else if (this.state === 'stageclear') {
+        this.audio.playSfx("menuConfirm");
+        this.state = 'title';
+      } else if (this.state === 'gameover' && this.session.canContinue()) {
+        this.audio.playSfx("menuConfirm");
         this.continueGame();
       }
     }
 
     if (this.state === 'modeselect') {
+      let moved = false;
       if (this.input.wasPressed('ArrowDown')) {
         this.modeSelectionIndex++;
+        moved = true;
       }
       if (this.input.wasPressed('ArrowUp')) {
         this.modeSelectionIndex--;
+        moved = true;
       }
-      this.modeSelectionIndex = (this.modeSelectionIndex + MODES.length) % MODES.length;
-      this.modeId = MODES[this.modeSelectionIndex];
+      if (moved) {
+        this.modeSelectionIndex = (this.modeSelectionIndex + MODES.length) % MODES.length;
+        this.modeId = MODES[this.modeSelectionIndex];
+        this.audio.playSfx("menuMove");
+      }
     }
 
     this.input.endFrame();
@@ -251,29 +315,50 @@ class Game {
     for (const p of this.powerUps) p.draw(this.renderer);
     for (const e of this.effects) e.draw(this.renderer);
 
-    this.ui.drawHUD(this.renderer, this.session);
-    if (this.state === 'title') this.ui.drawTitle(this.renderer);
-    if (this.state === 'modeselect') this.ui.drawModeSelect(this.renderer, this.modeId);
+    const muted = this.audio.isMuted();
+    const bestForMode = this.save.getBestScore(this.modeId);
+
+    this.ui.drawHUD(this.renderer, this.session, bestForMode, muted);
+    if (this.state === 'title') this.ui.drawTitle(this.renderer, this.save.getBestScore('arcade'), muted);
+    if (this.state === 'modeselect') this.ui.drawModeSelect(this.renderer, this.modeId, bestForMode);
     if (this.state === 'paused') this.ui.drawPause(this.renderer);
-    if (this.state === 'gameover') this.ui.drawGameOver(this.renderer, this.session);
-    if (this.state === 'stageclear') this.ui.drawStageClear(this.renderer, this.session);
+    if (this.state === 'gameover') this.ui.drawGameOver(this.renderer, this.session, this.isNewHighScore);
+    if (this.state === 'stageclear') this.ui.drawStageClear(this.renderer, this.session, this.isNewHighScore);
+  }
+
+  private recordRunScore(): void {
+    this.isNewHighScore = this.save.recordScore(
+      this.modeId,
+      this.session.score,
+      this.session.stageIndex + 1,
+    );
   }
 
   private damagePlayer(): void {
+    this.audio.playSfx("playerHit");
     this.effects.push(...createExplosion(this.player.position.x, this.player.position.y));
 
     if (!this.session.loseLife()) {
       this.player.alive = false;
       this.state = 'gameover';
+      this.audio.stopBgm();
+      this.recordRunScore();
     } else {
       this.player.respawn();
     }
     this.player.apply(this.session);
   }
 
-  private blastMinion(e: Minion, amount: number, particleCount: number, killScore: number): void {
+  private blastMinion(
+    e: Minion,
+    amount: number,
+    particleCount: number,
+    killScore: number,
+    isBoss = false,
+  ): void {
     e.takeDamage(amount);
     if (!e.alive) {
+      this.audio.playSfx(isBoss ? "bossExplosion" : "explosion");
       this.effects.push(...createExplosion(e.position.x, e.position.y, particleCount));
       this.session.addScore(killScore);
 
@@ -287,6 +372,7 @@ class Game {
   private dropBomb(): void {
     // bomb does heavy damage and grants brief invincibility
     const bomb = { damage: 30 };
+    this.audio.playSfx("bomb");
     this.player.grantInvincibility(1.5);
 
     // clear enemy bullets
@@ -300,7 +386,7 @@ class Game {
     }
     for (const boss of this.currentStage.getBosses()) {
       if (boss.alive) {
-        this.blastMinion(boss, bomb.damage, 100, 1000);
+        this.blastMinion(boss, bomb.damage, 100, 1000, true);
       }
     }
 
