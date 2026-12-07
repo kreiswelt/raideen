@@ -1,5 +1,6 @@
 import type Renderer from "../core/Renderer";
 import { CANVAS_H, CANVAS_W } from "../core/Types";
+import { MODES, type GameModeId } from "../gamemode/GameMode";
 import type Session from "../session/Session";
 
 
@@ -16,8 +17,18 @@ class UI {
     ctx.fillText(`SCORE ${session.score.toString().padStart(8, '0')}`, CANVAS_W - padding, 20);
 
     ctx.textAlign = "left";
-    ctx.fillText(`LIVES ${'▲'.repeat(Math.min(session.lives, 5))}`, padding, 20);
-    ctx.fillText(`BOMBS ${'●'.repeat(Math.min(session.bombs, 5))}`, padding, 40);
+
+    let remainingLives = `${'▲'.repeat(Math.min(session.lives, 5))}`;
+    if (session.mode.startingLives >= 99) {
+      remainingLives = "∞";
+    }
+    ctx.fillText(`LIVES ${remainingLives}`, padding, 20);
+
+    let remainingBombs = `${'●'.repeat(Math.min(session.bombs, 5))}`;
+    if (session.mode.startingBombs >= 99)  {
+      remainingBombs = "∞";
+    }
+    ctx.fillText(`BOMBS ${remainingBombs}`, padding, 40);
     ctx.fillText(`POWER ${session.power}`, padding, 60);
   }
 
@@ -87,6 +98,43 @@ class UI {
     ctx.font = "18px monospace";
     ctx.fillText(`SCORE: ${session.score}`, this.centerX, 320);
     ctx.fillText("Press Enter for Menu", this.centerX, 390);
+  }
+
+  drawModeSelect(renderer: Renderer, modeId: GameModeId) {
+    const ctx = renderer.Context;
+
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "32px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("SELECT MODE", this.centerX, 200);
+
+    let i = 0;
+    for (const mode of MODES) {
+      const offset =  28 * i;
+      ctx.font = "18px monospace";
+      ctx.fillStyle = "#fff";
+      if (mode === modeId) {
+        ctx.font = "bold 18px monospace";
+        ctx.fillStyle = "red";
+      }
+      ctx.fillText(mode.toUpperCase(), this.centerX, 230 + offset);
+      i++;
+    }
+
+    const mapper: Record<GameModeId, string> = {
+      'arcade': 'Default 4 lives, 3 bombs, 3 continues',
+      'practice': '∞ lives/bombs, no score',
+      'bossrush': '1 live, 2 bombs, 1 continue, 2× score',
+      'scoreattack': '1 live, 2 bombs, 2× score',
+    }
+
+    ctx.font = "18px monospace";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(`${mapper[modeId]}`, this.centerX, 360);
+    ctx.fillText("Press Enter to start", this.centerX, 390);
   }
 }
 

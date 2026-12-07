@@ -32,7 +32,7 @@ class Session {
   }
 
   loseLife(): boolean {
-    this.lives--;
+    if (this.mode.startingLives < 99) this.lives--;
     this.power = 1;
 
     // refill bombs
@@ -43,7 +43,7 @@ class Session {
 
   useBomb(): boolean {
     if (this.bombs <= 0) return false;
-    this.bombs--;
+    if (this.mode.startingBombs < 99) this.bombs--;
     return true;
   }
 

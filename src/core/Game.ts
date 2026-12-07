@@ -5,7 +5,7 @@ import { createExplosion, Effect } from "../entities/Effect";
 import Enemy, { Minion } from "../entities/Enemy";
 import Player from "../entities/Player";
 import PowerUp from "../entities/PowerUp";
-import { createMode, type GameModeId } from "../gamemode/GameMode";
+import { createMode, MODES, type GameModeId } from "../gamemode/GameMode";
 import Session from "../session/Session";
 import type Stage from "../stages/Stage";
 import Stage1 from "../stages/Stage1";
@@ -47,6 +47,8 @@ class Game {
   private currentStage: Stage;
   private spawnEnemyBullets: FireFn = (bullet) => this.enemyBullets.push(bullet);
 
+  private modeSelectionIndex = 0;
+
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new Renderer(canvas);
     this.input = new Input();
@@ -59,6 +61,7 @@ class Game {
   }
 
   public startNewGame() {
+    this.session = new Session(createMode(this.modeId));
     this.session.reset();
     this.dropBag.reset();
     this.explosiveBag.reset();
@@ -200,6 +203,7 @@ class Game {
         for (const e of this.effects) e.update(dt, this.input);
         break;
       case 'title':
+      case 'modeselect':
       case 'stageclear':
       case 'gameover':
         break;
@@ -210,18 +214,27 @@ class Game {
       else if (this.state === 'paused') this.state = 'playing';
       else if (this.state === 'stageclear') this.state = 'title';
       else if (this.state === 'gameover') this.state = 'title';
+      else if (this.state === 'modeselect') this.state = 'title';
     }
 
-    if (this.input.wasPressed("Enter")) {
-      if (this.state === 'title') this.startNewGame();
+    if (this.input.wasPressed("Enter") || this.input.wasPressed("Space")) {
+      if (this.state === 'title') this.state = 'modeselect';
+      else if (this.state === 'modeselect') this.startNewGame();
       else if (this.state === 'stageclear') this.state = 'title';
       else if (this.state === 'gameover' && this.session.canContinue()) {
         this.continueGame();
       }
     }
 
-    if (this.input.wasPressed("Space") && this.state === 'title') {
-      this.startNewGame();
+    if (this.state === 'modeselect') {
+      if (this.input.wasPressed('ArrowDown')) {
+        this.modeSelectionIndex++;
+      }
+      if (this.input.wasPressed('ArrowUp')) {
+        this.modeSelectionIndex--;
+      }
+      this.modeSelectionIndex = (this.modeSelectionIndex + MODES.length) % MODES.length;
+      this.modeId = MODES[this.modeSelectionIndex];
     }
 
     this.input.endFrame();
@@ -240,6 +253,7 @@ class Game {
 
     this.ui.drawHUD(this.renderer, this.session);
     if (this.state === 'title') this.ui.drawTitle(this.renderer);
+    if (this.state === 'modeselect') this.ui.drawModeSelect(this.renderer, this.modeId);
     if (this.state === 'paused') this.ui.drawPause(this.renderer);
     if (this.state === 'gameover') this.ui.drawGameOver(this.renderer, this.session);
     if (this.state === 'stageclear') this.ui.drawStageClear(this.renderer, this.session);

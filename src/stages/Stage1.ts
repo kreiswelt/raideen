@@ -38,22 +38,24 @@ class Stage1 extends Stage {
   update(dt: number, _input: Input, session: Session, enemies: Enemy[], playerPos: Vector2): void {
     this.stageTimer += dt;
 
-    // spawn from timeline
-    for (const event of this.events) {
-      if (this.stageTimer >= event.time && !event.spawned) {
-        const newEnemies = event.xCoords.map(x => new Enemy(x, -20, this.fire, event.formation));
-        enemies.push(...newEnemies);
-        event.spawned = true;
-      }
+    const isBossRush = session.mode.id === "bossrush";
+    if (!isBossRush) {
+      this.spawnFromTimeline(enemies);
     }
 
     // check midboss threshold (~50% of stageDuration)
-    if (!this.midBoss && this.stageTimer >= this.stageDuration * 0.5) {
+    const isMidBossTime = isBossRush
+      ? true
+      : this.stageTimer >= this.stageDuration * 0.5;
+    if (!this.midBoss && isMidBossTime) {
       this.midBoss = this.spawnMidBoss(playerPos);
     }
 
     // check boss threshold (~100% of stageDuration)
-    if (!this.boss && this.stageTimer >= this.stageDuration) {
+    const isBossTime = isBossRush
+      ? this.midBoss !== null && !this.midBoss.alive
+      : this.stageTimer >= this.stageDuration
+    if (!this.boss && isBossTime) {
       this.boss = this.spawnBoss(playerPos);
     }
 
@@ -166,6 +168,16 @@ class Stage1 extends Stage {
       this.midBoss,
       this.boss,
     ].filter(x => x !== null);
+  }
+
+  spawnFromTimeline(enemies: Enemy[]): void {
+    for (const event of this.events) {
+      if (this.stageTimer >= event.time && !event.spawned) {
+        const newEnemies = event.xCoords.map(x => new Enemy(x, -20, this.fire, event.formation));
+        enemies.push(...newEnemies);
+        event.spawned = true;
+      }
+    }
   }
 }
 

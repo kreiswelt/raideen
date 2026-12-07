@@ -1,6 +1,12 @@
 
+export const MODES = [
+  'arcade',
+  'practice',
+  'bossrush',
+  'scoreattack',
+] as const;
 
-export type GameModeId = 'arcade' | 'practice' | 'bossrush' | 'scoreattack';
+export type GameModeId = typeof MODES[number];
 export abstract class GameMode {
   abstract readonly id: GameModeId;
   abstract readonly name: string;
@@ -51,7 +57,7 @@ export class ScoreAttackMode extends GameMode {
   readonly name = 'Score Attack';
   readonly startingLives = 1;
   readonly startingBombs = 2;
-  readonly continues = 1;
+  readonly continues = 0;
   readonly scoreMultiplier = 2;
   readonly extendsAt = 500_000;
 }
