@@ -15,6 +15,8 @@ class Stage1 extends Stage {
   readonly fire: FireFn;
 
   private stageTimer = 0;
+  private scrollY = 0;
+  private readonly scrollSpeed = 60;
   private readonly stageDuration = 30; // seconds
   private midBoss: Boss | null = null;
   private boss: Boss | null = null;
@@ -37,6 +39,7 @@ class Stage1 extends Stage {
 
   update(dt: number, _input: Input, session: Session, enemies: Enemy[], playerPos: Vector2): void {
     this.stageTimer += dt;
+    this.scrollY = (this.scrollY + this.scrollSpeed * dt) % 64;
 
     const isBossRush = session.mode.id === "bossrush";
     if (!isBossRush) {
@@ -145,6 +148,7 @@ class Stage1 extends Stage {
 
   reset(): void {
     this.stageTimer = 0;
+    this.scrollY = 0;
     this.midBoss = null;
     this.boss = null;
     this.stageCompleted = false;
@@ -158,6 +162,21 @@ class Stage1 extends Stage {
 
     ctx.fillStyle = this.background;
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    // Scrolling terrain grid
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+    ctx.lineWidth = 1;
+    const tile = 64;
+    ctx.beginPath();
+    for (let x = tile; x < CANVAS_W; x += tile) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, CANVAS_H);
+    }
+    for (let y = this.scrollY; y < CANVAS_H; y += tile) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(CANVAS_W, y);
+    }
+    ctx.stroke();
 
     if (this.midBoss && this.midBoss.alive) this.midBoss.draw(renderer);
     if (this.boss && this.boss.alive) this.boss.draw(renderer);
