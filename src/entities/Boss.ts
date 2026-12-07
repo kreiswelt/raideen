@@ -77,9 +77,9 @@ class Boss extends Minion {
     ctx.fillStyle = "#ff8800";
     ctx.fillRect(this.position.x - 16, this.position.y - 16, 32, 32);
 
-    // HP bar at top
+    // HP bar at top (below HUD)
     ctx.fillStyle = "rgba(255, 0, 0, 0.5)";
-    ctx.fillRect(0, 8, (CANVAS_W * (this.currentHp / this.maxHp)), 12);
+    ctx.fillRect(0, 92, (CANVAS_W * (this.currentHp / this.maxHp)), 12);
 
     // hitbox debug
     ctx.fillStyle = "#ff0000";
