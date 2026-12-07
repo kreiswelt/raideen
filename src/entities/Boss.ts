@@ -110,10 +110,8 @@ class Boss extends Minion {
     let nextHpLimit = 0;
     do {
       nextHpLimit += this.phases[counter].hp;
-      if (this.maxHp - this.currentHp > nextHpLimit &&
-        counter < this.phases.length - 1
-      ) {
-        counter++;
+      if (this.maxHp - this.currentHp > nextHpLimit) {
+        counter = Math.min(counter + 1, this.phases.length - 1);
       } else {
         break;
       }
