@@ -6,7 +6,8 @@ export type GameState =
   | 'paused'
   | 'playerdead'
   | 'stageclear'
-  | 'gameover';
+  | 'gameover'
+  | 'highscoreentry';
 
 export interface Vector2 {
   x: number,

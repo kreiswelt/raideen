@@ -54,6 +54,9 @@ class Game {
   private modeSelectionIndex = 0;
   private wasBossActive = false;
   private isNewHighScore = false;
+  private entryInitials = ["A", "A", "A"];
+  private entryCursor = 0;
+  private readonly initialChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new Renderer(canvas);
@@ -241,7 +244,7 @@ class Game {
             this.state = 'stageclear';
             this.audio.stopBgm();
             this.save.unlockStage(this.session.stageIndex + 1);
-            this.recordRunScore();
+            this.updateNewHighScoreFlag();
           }
 
           // bomb
@@ -257,6 +260,7 @@ class Game {
       case 'modeselect':
       case 'stageclear':
       case 'gameover':
+      case 'highscoreentry':
         break;
     }
 
@@ -277,7 +281,9 @@ class Game {
       } else if (this.state === 'paused') {
         this.state = 'playing';
         this.audio.resumeBgm();
-      } else if (this.state === 'stageclear' || this.state === 'gameover' || this.state === 'modeselect') {
+      } else if (this.state === 'stageclear' || this.state === 'gameover') {
+        this.finishRun();
+      } else if (this.state === 'modeselect' || this.state === 'highscoreentry') {
         this.state = 'title';
         this.audio.stopBgm();
       }
@@ -292,10 +298,23 @@ class Game {
         this.startNewGame();
       } else if (this.state === 'stageclear') {
         this.audio.playSfx("menuConfirm");
-        this.state = 'title';
-      } else if (this.state === 'gameover' && this.session.canContinue()) {
+        this.finishRun();
+      } else if (this.state === 'gameover') {
         this.audio.playSfx("menuConfirm");
-        this.continueGame();
+        if (this.session.canContinue()) {
+          this.continueGame();
+        } else {
+          this.finishRun();
+        }
+      } else if (this.state === 'highscoreentry') {
+        this.save.recordScore(
+          this.modeId,
+          this.session.score,
+          this.session.stageIndex + 1,
+          this.entryInitials.join(""),
+        );
+        this.audio.playSfx("menuConfirm");
+        this.state = 'title';
       }
     }
 
@@ -316,6 +335,10 @@ class Game {
       }
     }
 
+    if (this.state === 'highscoreentry') {
+      this.handleHighScoreEntryInput();
+    }
+
     this.input.endFrame();
   }
 
@@ -334,19 +357,61 @@ class Game {
     const bestForMode = this.save.getBestScore(this.modeId);
 
     this.ui.drawHUD(this.renderer, this.session, bestForMode, muted);
-    if (this.state === 'title') this.ui.drawTitle(this.renderer, this.save.getBestScore('arcade'), muted);
-    if (this.state === 'modeselect') this.ui.drawModeSelect(this.renderer, this.modeId, bestForMode);
+    if (this.state === 'title') {
+      this.ui.drawTitle(
+        this.renderer,
+        this.save.getBestScore('arcade'),
+        muted,
+        this.save.getTopScores('arcade'),
+      );
+    }
+    if (this.state === 'modeselect') {
+      this.ui.drawModeSelect(this.renderer, this.modeId, this.save.getTopScores(this.modeId));
+    }
     if (this.state === 'paused') this.ui.drawPause(this.renderer);
     if (this.state === 'gameover') this.ui.drawGameOver(this.renderer, this.session, this.isNewHighScore);
     if (this.state === 'stageclear') this.ui.drawStageClear(this.renderer, this.session, this.isNewHighScore);
+    if (this.state === 'highscoreentry') {
+      this.ui.drawHighScoreEntry(this.renderer, this.session, this.entryInitials, this.entryCursor);
+    }
   }
 
-  private recordRunScore(): void {
-    this.isNewHighScore = this.save.recordScore(
-      this.modeId,
-      this.session.score,
-      this.session.stageIndex + 1,
-    );
+  private handleHighScoreEntryInput(): void {
+    if (this.input.wasPressed("ArrowLeft")) {
+      this.entryCursor = (this.entryCursor + 2) % 3;
+      this.audio.playSfx("menuMove");
+    } else if (this.input.wasPressed("ArrowRight")) {
+      this.entryCursor = (this.entryCursor + 1) % 3;
+      this.audio.playSfx("menuMove");
+    } else if (this.input.wasPressed("ArrowUp")) {
+      this.cycleEntryChar(1);
+    } else if (this.input.wasPressed("ArrowDown")) {
+      this.cycleEntryChar(-1);
+    }
+  }
+
+  private cycleEntryChar(delta: number): void {
+    const current = this.entryInitials[this.entryCursor] ?? "A";
+    const idx = this.initialChars.indexOf(current);
+    const nextIdx = ((idx < 0 ? 0 : idx) + delta + this.initialChars.length) % this.initialChars.length;
+    this.entryInitials[this.entryCursor] = this.initialChars[nextIdx];
+    this.audio.playSfx("menuMove");
+  }
+
+  private updateNewHighScoreFlag(): void {
+    this.isNewHighScore =
+      this.modeId !== "practice" &&
+      this.session.score > this.save.getBestScore(this.modeId);
+  }
+
+  private finishRun(): void {
+    this.audio.stopBgm();
+    if (this.save.qualifiesForTopScores(this.modeId, this.session.score)) {
+      this.entryCursor = 0;
+      this.state = 'highscoreentry';
+    } else {
+      this.state = 'title';
+    }
   }
 
   private damagePlayer(): void {
@@ -363,7 +428,7 @@ class Game {
       this.player.alive = false;
       this.state = 'gameover';
       this.audio.stopBgm();
-      this.recordRunScore();
+      this.updateNewHighScoreFlag();
     } else {
       this.player.respawn();
     }

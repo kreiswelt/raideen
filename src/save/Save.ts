@@ -142,6 +142,13 @@ class SaveManager {
     return this.data.highScores[modeId][0]?.score ?? 0;
   }
 
+  qualifiesForTopScores(modeId: GameModeId, score: number): boolean {
+    if (score <= 0 || modeId === "practice") return false;
+    const list = this.data.highScores[modeId];
+    if (list.length < MAX_HIGH_SCORES) return true;
+    return score > list[list.length - 1].score;
+  }
+
   recordScore(modeId: GameModeId, score: number, stage: number, name = "PLY"): boolean {
     if (score <= 0 || modeId === "practice") return false;
 
