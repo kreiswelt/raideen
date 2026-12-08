@@ -96,7 +96,7 @@ class UI {
     ctx.fillStyle = "#fff";
     ctx.font = "32px monospace";
     ctx.textAlign = "center";
-    ctx.fillText("R A I D E N", this.centerX, 130);
+    ctx.fillText("R A I D E E N", this.centerX, 130);
 
     ctx.font = "16px monospace";
     ctx.fillStyle = "#ffdd44";
