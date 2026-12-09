@@ -106,18 +106,20 @@ class Boss extends Minion {
   takeDamage(amount: number): void {
     this.currentHp = Math.max(0, this.currentHp - amount);
 
-    let counter = 0;
+    let phaseIndex = 0;
     let nextHpLimit = 0;
-    do {
-      nextHpLimit += this.phases[counter].hp;
-      if (this.maxHp - this.currentHp > nextHpLimit) {
-        counter = Math.min(counter + 1, this.phases.length - 1);
-      } else {
-        break;
-      }
-    } while (true);
+    const totalDamage = this.maxHp - this.currentHp;
+    while (phaseIndex < this.phases.length) {
+      nextHpLimit += this.phases[phaseIndex].hp;
+      if (totalDamage <= nextHpLimit) break;
+      phaseIndex++;
+    }
 
-    this.currentPhaseIndex = counter;
+    const nextPhaseIndex = Math.min(phaseIndex, this.phases.length - 1);
+    if (this.currentPhaseIndex < nextPhaseIndex) {
+      this.currentPhaseIndex = nextPhaseIndex;
+      this.currentShootPattern = 0;
+    }
     this.alive = this.currentHp !== 0;
   }
 }
