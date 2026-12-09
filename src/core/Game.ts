@@ -53,6 +53,8 @@ class Game {
 
   private modeSelectionIndex = 0;
   private wasBossActive = false;
+  private static readonly STAGE_CLEAR_DELAY = 2; // seconds to savour the final explosion/drops
+  private stageClearTimer: number | null = null; // null = stage not cleared yet
   private isNewHighScore = false;
   private entryInitials = ["A", "A", "A"];
   private entryCursor = 0;
@@ -94,6 +96,7 @@ class Game {
     this.powerUps = [];
     this.effects = [];
     this.wasBossActive = false;
+    this.stageClearTimer = null;
     this.isNewHighScore = false;
     this.player.respawn();
     this.player.apply(this.session);
@@ -105,6 +108,7 @@ class Game {
     if (!this.session.useContinue()) return;
     this.playerBullets = [];
     this.enemyBullets = [];
+    this.stageClearTimer = null;
     this.isNewHighScore = false;
     this.player.respawn();
     this.player.apply(this.session);
@@ -239,12 +243,23 @@ class Game {
         }
 
         if (this.state === 'playing') {
-          // check stage completion
-          if (this.currentStage.isComplete()) {
-            this.state = 'stageclear';
-            this.audio.stopBgm();
-            this.save.unlockStage(this.session.stageIndex + 1);
-            this.updateNewHighScoreFlag();
+          // check stage completion: delay the StageClear screen by 2s so the
+          // final explosion plays out and drops can still be collected.
+          // Enemy bullets are cleared and the player is invincible meanwhile,
+          // so clearing the stage can never be followed by a cheap death.
+          if (this.stageClearTimer === null && this.currentStage.isComplete()) {
+            this.stageClearTimer = Game.STAGE_CLEAR_DELAY;
+            this.enemyBullets.forEach(b => b.alive = false);
+            this.player.grantInvincibility(Game.STAGE_CLEAR_DELAY);
+          } else if (this.stageClearTimer !== null) {
+            this.stageClearTimer -= dt;
+            if (this.stageClearTimer <= 0) {
+              this.stageClearTimer = null;
+              this.state = 'stageclear';
+              this.audio.stopBgm();
+              this.save.unlockStage(this.session.stageIndex + 1);
+              this.updateNewHighScoreFlag();
+            }
           }
 
           // bomb
