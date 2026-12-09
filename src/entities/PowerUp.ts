@@ -2,9 +2,10 @@ import type Input from "../core/Input";
 import type Renderer from "../core/Renderer";
 import { CANVAS_H, CANVAS_W, type Vector2 } from "../core/Types";
 import { sine, type MovementPattern } from "../patterns/Patterns";
+import SpriteRenderer from "../render/Sprites";
 import Entity from "./Entity";
 
-export type PowerUpType = 'P'  | 'B' | '1UP';
+export type PowerUpType = 'P' | 'B' | '1UP';
 
 class PowerUp extends Entity {
   readonly type: PowerUpType;
@@ -49,26 +50,9 @@ class PowerUp extends Entity {
 
   draw(renderer: Renderer): void {
     const ctx = renderer.Context;
+    const time = performance.now() / 1000;
 
-    const mapper = {
-      'P': {
-        color: "cyan",
-      },
-      'B': {
-        color: "red",
-      },
-      '1UP': {
-        color: "green"
-      },
-    };
-    ctx.fillStyle = mapper[this.type].color;
-    ctx.fillRect(this.position.x - 10, this.position.y - 10, 20, 20);
-
-    // hitbox
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(this.position.x, this.position.y, this.radius, 0, Math.PI * 2);
-    ctx.fill();
+    SpriteRenderer.drawPowerUp(ctx, this.position.x, this.position.y, this.type, time);
   }
 }
 
